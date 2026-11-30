@@ -772,6 +772,50 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         },
     },
     ToolDef {
+        name: "network_get_vpn_connection",
+        title: "Get vpn connection",
+        description: "Returns a VPN connection.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The VPN connection to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_list_vpn_connections",
+        title: "List vpn connections",
+        description: "Lists the VPN connections in a zone, oldest first.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most VPN connections to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The zone whose VPN connections to list, `projects/{project}/zones/{zone}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_create_vpn_connection",
+        title: "Create vpn connection",
+        description: "Creates a VPN connection between a VPN gateway of the zone and a customer gateway of the same project, in the zone's region. Refused with `INVALID_ARGUMENT` when the customer gateway doesn't suit the type, and for remote prefixes that aren't allowed. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"parent\":{\"description\":\"The zone to create the VPN connection in, its VPN gateway's, `projects/{project}/zones/{zone}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of creating a second VPN connection.\",\"type\":\"string\"},\"vpnConnection\":{\"additionalProperties\":false,\"description\":\"The connection to create: its VPN gateway, customer gateway, type and remote prefixes, and optionally its IPsec profile and tags.\",\"properties\":{\"customerGateway\":{\"description\":\"The full name of the customer gateway the tunnel ends at on your side, of the same project, in the zone's region. While a connection names it, the customer gateway can't be deleted.\",\"type\":\"string\"},\"ipsecProfile\":{\"description\":\"The IPsec algorithms of an `IPSEC` connection; `MODERN` when not set. Refused on a `WIREGUARD` connection.\",\"enum\":[\"MODERN\",\"COMPATIBLE\"],\"type\":\"string\"},\"remotePrefixes\":{\"description\":\"The prefixes behind the far end that the tunnel carries traffic to, 1 to 20, each in CIDR notation with no bits set past its length, such as `198.51.100.0/24`. Only IPv4 prefixes are supported so far: an IPv6 prefix is refused with `INVALID_ARGUMENT`. A prefix may not overlap the VPC's IPv4 range, another prefix of the list, or a prefix of another connection of the same VPN gateway, and may not be the default route (an all-zero address with prefix length 0).\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"},\"type\":{\"description\":\"The tunnel's technology.\",\"enum\":[\"IPSEC\",\"WIREGUARD\"],\"type\":\"string\"},\"vpnGateway\":{\"description\":\"The full name of the VPN gateway the tunnel ends at on the VPC's side, in the connection's zone and project.\",\"type\":\"string\"}},\"required\":[\"vpnGateway\",\"customerGateway\",\"type\",\"remotePrefixes\"],\"type\":\"object\"}},\"required\":[\"parent\",\"vpnConnection\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_update_vpn_connection",
+        title: "Update vpn connection",
+        description: "Changes a VPN connection's remote prefixes, IPsec profile and tags. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of changing the VPN connection again.\",\"type\":\"string\"},\"updateMask\":{\"description\":\"The fields to change: `remotePrefixes`, `ipsecProfile`, `tags`, or `*`.\\n\\nField names in camel case, separated by commas, such as `sizeGib,tags`.\",\"type\":\"string\"},\"vpnConnection\":{\"additionalProperties\":false,\"description\":\"The VPN connection, by its name, with the fields to change.\",\"properties\":{\"ipsecProfile\":{\"description\":\"The IPsec algorithms of an `IPSEC` connection; `MODERN` when not set. Refused on a `WIREGUARD` connection.\",\"enum\":[\"MODERN\",\"COMPATIBLE\"],\"type\":\"string\"},\"name\":{\"description\":\"The connection's resource name.\",\"type\":\"string\"},\"remotePrefixes\":{\"description\":\"The prefixes behind the far end that the tunnel carries traffic to, 1 to 20, each in CIDR notation with no bits set past its length, such as `198.51.100.0/24`. Only IPv4 prefixes are supported so far: an IPv6 prefix is refused with `INVALID_ARGUMENT`. A prefix may not overlap the VPC's IPv4 range, another prefix of the list, or a prefix of another connection of the same VPN gateway, and may not be the default route (an all-zero address with prefix length 0).\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"}},\"required\":[\"name\"],\"type\":\"object\"}},\"required\":[\"vpnConnection\",\"updateMask\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_delete_vpn_connection",
+        title: "Delete vpn connection",
+        description: "Deletes a VPN connection. Routes to its VPN gateway stay. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The VPN connection to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: true,
+            idempotent: true,
+        },
+    },
+    ToolDef {
         name: "network_get_vpn_gateway",
         title: "Get vpn gateway",
         description: "Returns a VPN gateway.",
@@ -1020,6 +1064,19 @@ pub(crate) async fn call(
             "network_create_vpc" => create_vpc(client, arguments).await,
             "network_update_vpc" => update_vpc(client, arguments).await,
             "network_delete_vpc" => delete_vpc(client, arguments).await,
+            "network_get_vpn_connection" => get_vpn_connection(client, arguments).await,
+            "network_list_vpn_connections" => {
+                list_vpn_connections(client, arguments).await
+            }
+            "network_create_vpn_connection" => {
+                create_vpn_connection(client, arguments).await
+            }
+            "network_update_vpn_connection" => {
+                update_vpn_connection(client, arguments).await
+            }
+            "network_delete_vpn_connection" => {
+                delete_vpn_connection(client, arguments).await
+            }
             "network_get_vpn_gateway" => get_vpn_gateway(client, arguments).await,
             "network_list_vpn_gateways" => list_vpn_gateways(client, arguments).await,
             "network_create_vpn_gateway" => create_vpn_gateway(client, arguments).await,
@@ -2088,6 +2145,66 @@ async fn delete_vpc(
     let request: ::origincloud_network::v1beta1::DeleteVpcRequest = request(arguments)?;
     let response = ::origincloud_network::v1beta1::VpcClient::new(client)
         .delete_vpc(request)
+        .await?;
+    finish(response).await
+}
+async fn get_vpn_connection(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::GetVpnConnectionRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::VpnConnectionClient::new(client)
+        .get_vpn_connection(request)
+        .await?;
+    reply(&response)
+}
+async fn list_vpn_connections(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::ListVpnConnectionsRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::VpnConnectionClient::new(client)
+        .list_vpn_connections(request)
+        .await?;
+    reply(&response)
+}
+async fn create_vpn_connection(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::CreateVpnConnectionRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::VpnConnectionClient::new(client)
+        .create_vpn_connection(request)
+        .await?;
+    finish(response).await
+}
+async fn update_vpn_connection(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::UpdateVpnConnectionRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::VpnConnectionClient::new(client)
+        .update_vpn_connection(request)
+        .await?;
+    finish(response).await
+}
+async fn delete_vpn_connection(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::DeleteVpnConnectionRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::VpnConnectionClient::new(client)
+        .delete_vpn_connection(request)
         .await?;
     finish(response).await
 }
