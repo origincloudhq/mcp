@@ -118,6 +118,50 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         },
     },
     ToolDef {
+        name: "network_get_customer_gateway",
+        title: "Get customer gateway",
+        description: "Returns a customer gateway.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The customer gateway to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_list_customer_gateways",
+        title: "List customer gateways",
+        description: "Lists the customer gateways in a region, oldest first.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most customer gateways to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The region whose customer gateways to list, `projects/{project}/regions/{region}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_create_customer_gateway",
+        title: "Create customer gateway",
+        description: "Creates a customer gateway with a public IPv4 address, a WireGuard public key, or both. Refused with `INVALID_ARGUMENT` for an address in a private, shared, reserved or platform range, and for a key that isn't a WireGuard public key. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"customerGateway\":{\"additionalProperties\":false,\"description\":\"The customer gateway to create: its address, its WireGuard public key or both, and optionally its display name and tags.\",\"properties\":{\"displayName\":{\"description\":\"A name of your choosing for the device, at most 63 characters.\",\"type\":\"string\"},\"ipAddress\":{\"description\":\"The device's public IPv4 address. Not an address of a private, shared, loopback, link-local, multicast or reserved range, nor one the platform gives out as floating IPs. An IPsec connection needs it. A WireGuard connection doesn't: without it, the device has to start the tunnel and keep it alive. At least one of `ipAddress` and `wireguardPublicKey` is set.\",\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"},\"wireguardPublicKey\":{\"description\":\"The device's WireGuard public key as WireGuard writes it: 32 bytes in standard base64, 44 characters. A WireGuard connection needs it.\",\"type\":\"string\"}},\"type\":\"object\"},\"parent\":{\"description\":\"The region to create the customer gateway in, `projects/{project}/regions/{region}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of creating a second customer gateway.\",\"type\":\"string\"}},\"required\":[\"parent\",\"customerGateway\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_update_customer_gateway",
+        title: "Update customer gateway",
+        description: "Changes a customer gateway's display name and tags. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"customerGateway\":{\"additionalProperties\":false,\"description\":\"The customer gateway, by its name, with the fields to change.\",\"properties\":{\"displayName\":{\"description\":\"A name of your choosing for the device, at most 63 characters.\",\"type\":\"string\"},\"name\":{\"description\":\"The customer gateway's resource name.\",\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"}},\"required\":[\"name\"],\"type\":\"object\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of changing the customer gateway again.\",\"type\":\"string\"},\"updateMask\":{\"description\":\"The fields to change: `displayName`, `tags`, or `*`.\\n\\nField names in camel case, separated by commas, such as `sizeGib,tags`.\",\"type\":\"string\"}},\"required\":[\"customerGateway\",\"updateMask\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_delete_customer_gateway",
+        title: "Delete customer gateway",
+        description: "Deletes a customer gateway. Refused with `FAILED_PRECONDITION` while a VPN connection names it. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The customer gateway to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: true,
+            idempotent: true,
+        },
+    },
+    ToolDef {
         name: "network_get_floating_ip",
         title: "Get floating ip",
         description: "Returns a floating IP.",
@@ -728,6 +772,50 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         },
     },
     ToolDef {
+        name: "network_get_vpn_gateway",
+        title: "Get vpn gateway",
+        description: "Returns a VPN gateway.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The VPN gateway to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_list_vpn_gateways",
+        title: "List vpn gateways",
+        description: "Lists the VPN gateways in a zone, oldest first.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most VPN gateways to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The zone whose VPN gateways to list, `projects/{project}/zones/{zone}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_create_vpn_gateway",
+        title: "Create vpn gateway",
+        description: "Creates a VPN gateway in a VPC that has none, holding a floating IP of the same project and zone that has no association and that no NAT gateway or other VPN gateway holds. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"parent\":{\"description\":\"The zone to create the VPN gateway in, `projects/{project}/zones/{zone}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of creating a second VPN gateway.\",\"type\":\"string\"},\"vpnGateway\":{\"additionalProperties\":false,\"description\":\"The gateway to create: its VPC and floating IP, and optionally its tags.\",\"properties\":{\"floatingIp\":{\"description\":\"The full name of the floating IP the tunnels use as the gateway's public address, of the same project and zone. While the gateway holds it, the floating IP can be neither associated with a network interface nor deleted. It stays allocated when the gateway is deleted.\",\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"},\"vpc\":{\"description\":\"The full name of the VPC the gateway serves, of the same project, in the zone's region. A VPC has at most one VPN gateway.\",\"type\":\"string\"}},\"required\":[\"vpc\",\"floatingIp\"],\"type\":\"object\"}},\"required\":[\"parent\",\"vpnGateway\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_update_vpn_gateway",
+        title: "Update vpn gateway",
+        description: "Changes a VPN gateway's tags. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of changing the VPN gateway again.\",\"type\":\"string\"},\"updateMask\":{\"description\":\"The fields to change: `tags`, or `*`.\\n\\nField names in camel case, separated by commas, such as `sizeGib,tags`.\",\"type\":\"string\"},\"vpnGateway\":{\"additionalProperties\":false,\"description\":\"The VPN gateway, by its name, with the fields to change.\",\"properties\":{\"name\":{\"description\":\"The gateway's resource name.\",\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"}},\"required\":[\"name\"],\"type\":\"object\"}},\"required\":[\"vpnGateway\",\"updateMask\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_delete_vpn_gateway",
+        title: "Delete vpn gateway",
+        description: "Deletes a VPN gateway. Its floating IP stays allocated. Refused with `FAILED_PRECONDITION` while a VPN connection or a route names the gateway. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The VPN gateway to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: true,
+            idempotent: true,
+        },
+    },
+    ToolDef {
         name: "network_get_operation",
         title: "Get operation",
         description: "Returns an operation as it is now.\n\nThe operation is one a `network_…` tool answered with.",
@@ -769,6 +857,21 @@ pub(crate) async fn call(
             "network_list_acl_rules" => list_acl_rules(client, arguments).await,
             "network_create_acl_rule" => create_acl_rule(client, arguments).await,
             "network_delete_acl_rule" => delete_acl_rule(client, arguments).await,
+            "network_get_customer_gateway" => {
+                get_customer_gateway(client, arguments).await
+            }
+            "network_list_customer_gateways" => {
+                list_customer_gateways(client, arguments).await
+            }
+            "network_create_customer_gateway" => {
+                create_customer_gateway(client, arguments).await
+            }
+            "network_update_customer_gateway" => {
+                update_customer_gateway(client, arguments).await
+            }
+            "network_delete_customer_gateway" => {
+                delete_customer_gateway(client, arguments).await
+            }
             "network_get_floating_ip" => get_floating_ip(client, arguments).await,
             "network_list_floating_ips" => list_floating_ips(client, arguments).await,
             "network_create_floating_ip" => create_floating_ip(client, arguments).await,
@@ -917,6 +1020,11 @@ pub(crate) async fn call(
             "network_create_vpc" => create_vpc(client, arguments).await,
             "network_update_vpc" => update_vpc(client, arguments).await,
             "network_delete_vpc" => delete_vpc(client, arguments).await,
+            "network_get_vpn_gateway" => get_vpn_gateway(client, arguments).await,
+            "network_list_vpn_gateways" => list_vpn_gateways(client, arguments).await,
+            "network_create_vpn_gateway" => create_vpn_gateway(client, arguments).await,
+            "network_update_vpn_gateway" => update_vpn_gateway(client, arguments).await,
+            "network_delete_vpn_gateway" => delete_vpn_gateway(client, arguments).await,
             "network_get_operation" => get_operation(client, arguments).await,
             "network_wait_operation" => wait_operation(client, arguments).await,
             _ => return None,
@@ -1064,6 +1172,66 @@ async fn delete_acl_rule(
     )?;
     let response = ::origincloud_network::v1beta1::AclRuleClient::new(client)
         .delete_acl_rule(request)
+        .await?;
+    finish(response).await
+}
+async fn get_customer_gateway(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::GetCustomerGatewayRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::CustomerGatewayClient::new(client)
+        .get_customer_gateway(request)
+        .await?;
+    reply(&response)
+}
+async fn list_customer_gateways(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::ListCustomerGatewaysRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::CustomerGatewayClient::new(client)
+        .list_customer_gateways(request)
+        .await?;
+    reply(&response)
+}
+async fn create_customer_gateway(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::CreateCustomerGatewayRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::CustomerGatewayClient::new(client)
+        .create_customer_gateway(request)
+        .await?;
+    finish(response).await
+}
+async fn update_customer_gateway(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::UpdateCustomerGatewayRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::CustomerGatewayClient::new(client)
+        .update_customer_gateway(request)
+        .await?;
+    finish(response).await
+}
+async fn delete_customer_gateway(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::DeleteCustomerGatewayRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::CustomerGatewayClient::new(client)
+        .delete_customer_gateway(request)
         .await?;
     finish(response).await
 }
@@ -1920,6 +2088,66 @@ async fn delete_vpc(
     let request: ::origincloud_network::v1beta1::DeleteVpcRequest = request(arguments)?;
     let response = ::origincloud_network::v1beta1::VpcClient::new(client)
         .delete_vpc(request)
+        .await?;
+    finish(response).await
+}
+async fn get_vpn_gateway(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::GetVpnGatewayRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::VpnGatewayClient::new(client)
+        .get_vpn_gateway(request)
+        .await?;
+    reply(&response)
+}
+async fn list_vpn_gateways(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::ListVpnGatewaysRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::VpnGatewayClient::new(client)
+        .list_vpn_gateways(request)
+        .await?;
+    reply(&response)
+}
+async fn create_vpn_gateway(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::CreateVpnGatewayRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::VpnGatewayClient::new(client)
+        .create_vpn_gateway(request)
+        .await?;
+    finish(response).await
+}
+async fn update_vpn_gateway(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::UpdateVpnGatewayRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::VpnGatewayClient::new(client)
+        .update_vpn_gateway(request)
+        .await?;
+    finish(response).await
+}
+async fn delete_vpn_gateway(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::DeleteVpnGatewayRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::VpnGatewayClient::new(client)
+        .delete_vpn_gateway(request)
         .await?;
     finish(response).await
 }
