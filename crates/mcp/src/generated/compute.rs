@@ -152,6 +152,23 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         },
     },
     ToolDef {
+        name: "compute_get_instance_user_data",
+        title: "Get instance user data",
+        description: "Returns an instance's user data: what cloud-init in the guest reads at its first boot, as the launch or the last `SetInstanceUserData` gave it, and empty for an instance without any. Needs `compute.instance.get_user_data` on the instance; no other method shows user data, and `compute.instance.get` doesn't include it.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The user data to return, `projects/{project}/zones/{zone}/instances/{instance}/userData`.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "compute_set_instance_user_data",
+        title: "Set instance user data",
+        description: "Replaces an instance's user data, or removes it when `userData` is empty. Only a `STOPPED` instance's user data changes; any other state is refused with `FAILED_PRECONDITION`. The guest is served the new user data from its next start, but cloud-init runs most of it, such as a script, `packages` and `runcmd`, only once per instance, at its first boot. Needs `compute.instance.set_user_data` on the instance and, for an instance that runs as a service account, `iam.service_account.act_as` on the organization as well: user data runs as root, which can use the account's credentials. The operation is done once the change is recorded, and resolves to the instance, which doesn't show its user data.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `compute_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The user data to replace, `projects/{project}/zones/{zone}/instances/{instance}/userData`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of changing the user data again.\",\"type\":\"string\"},\"userData\":{\"contentEncoding\":\"base64\",\"description\":\"The new user data, at most 16384 bytes once decoded; larger is refused with `INVALID_ARGUMENT`. Empty removes the instance's user data. Any format cloud-init accepts, such as `#cloud-config`, a `#!` script, MIME multipart or gzip; nothing but its size is checked.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
         name: "compute_get_key_pair",
         title: "Get key pair",
         description: "Returns a key pair, its public key only.",
@@ -354,6 +371,12 @@ pub(crate) async fn call(
             "compute_delete_instance" => delete_instance(client, arguments).await,
             "compute_start_instance" => start_instance(client, arguments).await,
             "compute_stop_instance" => stop_instance(client, arguments).await,
+            "compute_get_instance_user_data" => {
+                get_instance_user_data(client, arguments).await
+            }
+            "compute_set_instance_user_data" => {
+                set_instance_user_data(client, arguments).await
+            }
             "compute_get_key_pair" => get_key_pair(client, arguments).await,
             "compute_list_key_pairs" => list_key_pairs(client, arguments).await,
             "compute_create_key_pair" => create_key_pair(client, arguments).await,
@@ -598,6 +621,30 @@ async fn stop_instance(
     )?;
     let response = ::origincloud_compute::v1beta1::InstanceClient::new(client)
         .stop_instance(request)
+        .await?;
+    finish(response).await
+}
+async fn get_instance_user_data(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::GetInstanceUserDataRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::InstanceClient::new(client)
+        .get_instance_user_data(request)
+        .await?;
+    reply(&response)
+}
+async fn set_instance_user_data(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::SetInstanceUserDataRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::InstanceClient::new(client)
+        .set_instance_user_data(request)
         .await?;
     finish(response).await
 }
