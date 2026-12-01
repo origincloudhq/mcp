@@ -116,10 +116,10 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "kms_retire_encryption_context",
         title: "Retire encryption context",
-        description: "Retires an encryption context on a key the platform manages, for good: from then on every zone refuses Encrypt, Decrypt and GenerateDataKey under exactly that context, and the making, renewal and use of a grant constrained to it, each with `FORBIDDEN`. A ciphertext made under it, wherever a copy of it is kept, never decrypts again. Only the platform retires a context: the storage service retires a deleted volume's `volume` context. Retiring a context already retired succeeds and changes nothing. Refused with `FORBIDDEN` for a key the platform doesn't manage and for anyone but a platform service agent, and with `BAD_REQUEST` for an empty context. Needs `kms.key.retire_context` on the project, which no customer role holds.",
+        description: "Retires an encryption context on a key the platform manages, for good: from then on every zone refuses Encrypt, Decrypt and GenerateDataKey under exactly that context, and the making, renewal and use of a grant constrained to it, each with `FORBIDDEN`. A ciphertext made under it, wherever a copy of it is kept, never decrypts again. Only the platform retires a context: the storage service retires a deleted volume's `volume` context. Retiring a context already retired succeeds and changes nothing. Refused with `FORBIDDEN` for a key the platform doesn't manage and for anyone but a platform service agent, and with `BAD_REQUEST` for an empty context. Needs `kms.key.retire_context` on the project, which no customer role holds.\n\nThis can't be undone. A ciphertext made under the context never decrypts again, wherever a copy of it is kept.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"encryptionContext\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"The encryption context to retire, exactly: at least one pair.\",\"type\":\"object\"},\"name\":{\"description\":\"The platform-managed key to retire the context on.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the key as the first request left it.\",\"type\":\"string\"}},\"required\":[\"name\",\"encryptionContext\"],\"type\":\"object\"}",
         effect: Effect::Write {
-            destructive: false,
+            destructive: true,
             idempotent: true,
         },
     },

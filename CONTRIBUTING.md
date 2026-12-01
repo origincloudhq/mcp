@@ -84,7 +84,8 @@ service, method and request field (`pvs`, `UpdateVolume`, `volume.size_gib`):
   tool's description gives;
 - `[[one_way]]` marks a change that can't be undone, with its consequence:
   the method's tool is destructive, and its description says what can't be
-  undone.
+  undone. Without a `field` the entry marks the whole method, for one that
+  is one-way as a call and isn't a delete (`DestroySecretVersion`);
 
 - `[[sensitive]]` marks a read whose answer is secret material that then sits
   in the model's context (`secretmanager`'s `AccessSecretVersion`, a secret's
@@ -95,7 +96,8 @@ service, method and request field (`pvs`, `UpdateVolume`, `volume.size_gib`):
 `[[one_way]]` is the one list of the API's changes that can't be undone,
 for every client that asks before one, not only the tools: the
 [`origin` CLI](https://github.com/origincloudhq/cli)'s generator reads it at
-the commit the CLI depends on, and a command setting such a field requires
+the commit the CLI depends on, and a command setting such a field (or, for an entry
+without one, a command for the method) requires
 `--yes`, refusing without it with the entry's `verb` ("refusing to grow
 volume …") and its consequence; the
 [agent skills](https://github.com/origincloudhq/skills) read it at the

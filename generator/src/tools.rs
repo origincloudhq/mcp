@@ -396,12 +396,19 @@ fn tool(cx: &Cx<'_>, s: &ServiceDescriptor, m: &MethodDescriptor) -> Result<Tool
         );
     }
     for o in &one_way {
-        let _ = write!(
-            description,
-            "\n\nSetting `{}` can't be undone. {}",
-            json_path(&request, &o.field),
-            o.consequence
-        );
+        match &o.field {
+            Some(field) => {
+                let _ = write!(
+                    description,
+                    "\n\nSetting `{}` can't be undone. {}",
+                    json_path(&request, field),
+                    o.consequence
+                );
+            }
+            None => {
+                let _ = write!(description, "\n\nThis can't be undone. {}", o.consequence);
+            }
+        }
     }
 
     let function = m.name().to_snake_case();

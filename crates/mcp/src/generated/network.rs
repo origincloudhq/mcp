@@ -808,10 +808,10 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "network_rotate_vpn_connection_key",
         title: "Rotate vpn connection key",
-        description: "Replaces a VPN connection's preshared key with a newly generated one and, on a `WIREGUARD` connection, the gateway side's key pair, so its `wireguardPublicKey` changes too. The response's `preSharedKey` is the only place the new key is ever shown; a caller that loses it rotates again. The previous key stops working once the operation is done. Needs `network.vpn_connection.rotate_key` on the connection.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        description: "Replaces a VPN connection's preshared key with a newly generated one and, on a `WIREGUARD` connection, the gateway side's key pair, so its `wireguardPublicKey` changes too. The response's `preSharedKey` is the only place the new key is ever shown; a caller that loses it rotates again. The previous key stops working once the operation is done. Needs `network.vpn_connection.rotate_key` on the connection.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.\n\nThis can't be undone. The previous preshared key stops working at once, and the new one is shown only in the answer.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The VPN connection whose key to rotate.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation, without the key, instead of rotating it again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
-            destructive: false,
+            destructive: true,
             idempotent: true,
         },
     },

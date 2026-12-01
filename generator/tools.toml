@@ -70,10 +70,14 @@ why = "It returns a secret's plaintext into the conversation, where the model an
 # {verb} …" and the consequence. The agent skills (origincloudhq/skills)
 # read it too, and ask before the change. Neither keeps a copy.
 #
+# An entry without a `field` marks the whole method, for a change that
+# isn't a delete and is one-way as a call: the CLI's command requires
+# `--yes` whatever its flags.
+#
 # [[one_way]]
 # service = "pvs"
 # method = "ExampleMethod"
-# field = "example.field"
+# field = "example.field"   # left out: the method as a whole
 # verb = "change"       # the CLI's refusal: "refusing to change …"
 # consequence = "What can't be undone, for someone deciding whether to go on."
 
@@ -83,3 +87,27 @@ method = "UpdateVolume"
 field = "volume.size_gib"
 verb = "grow"
 consequence = "A volume never shrinks back, and its larger size is charged."
+
+[[one_way]]
+service = "secretmanager"
+method = "DestroySecretVersion"
+verb = "destroy"
+consequence = "The version's payload is destroyed at once; nothing can read it again."
+
+[[one_way]]
+service = "kms"
+method = "RetireEncryptionContext"
+verb = "retire"
+consequence = "A ciphertext made under the context never decrypts again, wherever a copy of it is kept."
+
+[[one_way]]
+service = "network"
+method = "RotateVpnConnectionKey"
+verb = "rotate"
+consequence = "The previous preshared key stops working at once, and the new one is shown only in the answer."
+
+[[one_way]]
+service = "dns"
+method = "BatchChangeRecordSets"
+verb = "change"
+consequence = "Its deletions remove record sets, as DeleteRecordSet does, and their records are gone."
