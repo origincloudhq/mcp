@@ -158,16 +158,13 @@ impl Policy {
             .require
             .iter()
             .map(|r| (r.service.as_str(), r.method.as_str(), r.field.as_str()));
-        let one_way = self
-            .one_way
-            .iter()
-            .map(|o| {
-                (
-                    o.service.as_str(),
-                    o.method.as_str(),
-                    o.field.as_deref().unwrap_or(""),
-                )
-            });
+        let one_way = self.one_way.iter().map(|o| {
+            (
+                o.service.as_str(),
+                o.method.as_str(),
+                o.field.as_deref().unwrap_or(""),
+            )
+        });
         let sensitive = self
             .sensitive
             .iter()
