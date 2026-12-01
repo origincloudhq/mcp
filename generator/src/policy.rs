@@ -73,13 +73,17 @@ pub struct Requirement {
     pub why: String,
 }
 
-/// A field whose change can't be undone.
+/// A change that can't be undone: setting a field of an update, or, without
+/// a field, calling the method at all.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OneWay {
     pub service: String,
     pub method: String,
-    pub field: String,
+    /// The field, as a path from the request. Left out, the whole method is
+    /// one-way, as a delete is.
+    #[serde(default)]
+    pub field: Option<String>,
     /// The verb of the `origin` CLI's refusal without `--yes`, `refusing to
     /// {verb} volume …`: the CLI's generator reads this table too, and the
     /// tools have no use for it.
@@ -157,7 +161,13 @@ impl Policy {
         let one_way = self
             .one_way
             .iter()
-            .map(|o| (o.service.as_str(), o.method.as_str(), o.field.as_str()));
+            .map(|o| {
+                (
+                    o.service.as_str(),
+                    o.method.as_str(),
+                    o.field.as_deref().unwrap_or(""),
+                )
+            });
         let sensitive = self
             .sensitive
             .iter()
@@ -202,6 +212,12 @@ mod tests {
             verb = "grow"
             consequence = "w"
 
+            [[one_way]]
+            service = "secretmanager"
+            method = "DestroySecretVersion"
+            verb = "destroy"
+            consequence = "u"
+
             [[sensitive]]
             service = "secretmanager"
             method = "AccessSecretVersion"
@@ -220,12 +236,13 @@ mod tests {
         assert!(!policy.requires("pvs", "CreateVolume", "vol"));
         assert!(!policy.requires("pvs", "UpdateVolume", "volume.size_gib"));
         assert_eq!(policy.one_way[0].verb, "grow");
+        assert_eq!(policy.one_way[1].field, None);
         assert_eq!(
             policy.sensitive("secretmanager", "AccessSecretVersion"),
             Some("v")
         );
         assert_eq!(policy.sensitive("pvs", "AccessSecretVersion"), None);
-        assert_eq!(policy.entries().count(), 5);
+        assert_eq!(policy.entries().count(), 6);
         // Every entry says why.
         assert!(
             toml::from_str::<Policy>("[[no_tool]]\nservice = \"pvs\"\nmethod = \"X\"\n").is_err()

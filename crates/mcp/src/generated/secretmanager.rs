@@ -113,10 +113,10 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "secretmanager_destroy_secret_version",
         title: "Destroy secret version",
-        description: "Destroys a version's payload at once and for good: the version becomes `DELETED`, nothing can read its payload again, and its number is never given to another version. There is no recovery window and no undo. Destroying a destroyed version succeeds and changes nothing. Needs `secretmanager.secret_version.destroy` on the secret.",
+        description: "Destroys a version's payload at once and for good: the version becomes `DELETED`, nothing can read its payload again, and its number is never given to another version. There is no recovery window and no undo. Destroying a destroyed version succeeds and changes nothing. Needs `secretmanager.secret_version.destroy` on the secret.\n\nThis can't be undone. The version's payload is destroyed at once; nothing can read it again.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The version to destroy, by its number.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the version as the first request left it.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
-            destructive: false,
+            destructive: true,
             idempotent: true,
         },
     },
