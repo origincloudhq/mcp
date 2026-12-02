@@ -728,6 +728,94 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         },
     },
     ToolDef {
+        name: "network_get_target_group",
+        title: "Get target group",
+        description: "Returns a target group.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The target group to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_list_target_groups",
+        title: "List target groups",
+        description: "Lists the target groups in a region, oldest first.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most target groups to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The region whose target groups to list, `projects/{project}/regions/{region}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_create_target_group",
+        title: "Create target group",
+        description: "Creates a target group in a VPC of the same project and region. Refused with `INVALID_ARGUMENT` naming the field for a value out of its range, and once the project's or organization's `max_target_groups` quota is used up, 20 by default. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"parent\":{\"description\":\"The region to create the target group in, `projects/{project}/regions/{region}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of creating a second target group.\",\"type\":\"string\"},\"targetGroup\":{\"additionalProperties\":false,\"description\":\"The target group to create: its VPC, protocol and port, and optionally its health check, deregistration delay and tags.\",\"properties\":{\"deregistrationDelay\":{\"description\":\"How long a deregistered target keeps its established connections before they are closed, from 0 to 3600 seconds in whole seconds. 300 seconds when left out.\\n\\nSeconds with an `s`, such as `30s`.\",\"type\":\"string\"},\"healthCheck\":{\"additionalProperties\":false,\"description\":\"How the targets' health is checked. Left out, a TCP check on the traffic port with every default below.\",\"properties\":{\"expectedStatus\":{\"description\":\"The HTTP statuses that count as healthy: one status (`200`) or a range (`200-299`), each from 200 to 599. `200-399` when not set; refused on a TCP check.\",\"type\":\"string\"},\"healthyThreshold\":{\"description\":\"Probes in a row that have to succeed before a target is healthy, 2 to 10. 3 when 0 or not set.\",\"type\":\"integer\"},\"interval\":{\"description\":\"How often a target is probed: 10 or 30 seconds. 10 seconds when not set.\\n\\nSeconds with an `s`, such as `30s`.\",\"type\":\"string\"},\"path\":{\"description\":\"The path an HTTP probe requests, starting with `/`, at most 1024 characters of printable ASCII without spaces. `/` when not set; refused on a TCP check.\",\"type\":\"string\"},\"port\":{\"description\":\"The port probed, 1 to 65535. 0 or not set: the port the target receives traffic on.\",\"type\":\"integer\"},\"protocol\":{\"description\":\"How a target is probed. `TCP` when not set.\",\"enum\":[\"TCP\",\"HTTP\"],\"type\":\"string\"},\"timeout\":{\"description\":\"How long a probe waits for its answer, in whole seconds from 2 seconds to below `interval`. 5 seconds when not set.\\n\\nSeconds with an `s`, such as `30s`.\",\"type\":\"string\"},\"unhealthyThreshold\":{\"description\":\"Probes in a row that have to fail before a target is unhealthy, 2 to 10. 3 when 0 or not set.\",\"type\":\"integer\"}},\"type\":\"object\"},\"port\":{\"description\":\"The port the targets receive traffic on, 1 to 65535, unless a target names a port of its own.\",\"type\":\"integer\"},\"protocol\":{\"description\":\"The traffic the targets receive.\",\"enum\":[\"TCP\",\"UDP\"],\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"},\"vpc\":{\"description\":\"The VPC the target group's targets are in, by its full name: a VPC of the same project and region.\",\"type\":\"string\"}},\"required\":[\"vpc\",\"protocol\",\"port\"],\"type\":\"object\"}},\"required\":[\"parent\",\"targetGroup\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_update_target_group",
+        title: "Update target group",
+        description: "Changes a target group's port, health check, deregistration delay and tags. Its VPC and protocol never change. Targets without a port of their own move to the new port; a change that would give two targets the same network interface and port is refused with `FAILED_PRECONDITION`. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of changing the target group again.\",\"type\":\"string\"},\"targetGroup\":{\"additionalProperties\":false,\"description\":\"The target group, by its name, with the fields to change.\",\"properties\":{\"deregistrationDelay\":{\"description\":\"How long a deregistered target keeps its established connections before they are closed, from 0 to 3600 seconds in whole seconds. 300 seconds when left out.\\n\\nSeconds with an `s`, such as `30s`.\",\"type\":\"string\"},\"healthCheck\":{\"additionalProperties\":false,\"description\":\"How the targets' health is checked. Left out, a TCP check on the traffic port with every default below.\",\"properties\":{\"expectedStatus\":{\"description\":\"The HTTP statuses that count as healthy: one status (`200`) or a range (`200-299`), each from 200 to 599. `200-399` when not set; refused on a TCP check.\",\"type\":\"string\"},\"healthyThreshold\":{\"description\":\"Probes in a row that have to succeed before a target is healthy, 2 to 10. 3 when 0 or not set.\",\"type\":\"integer\"},\"interval\":{\"description\":\"How often a target is probed: 10 or 30 seconds. 10 seconds when not set.\\n\\nSeconds with an `s`, such as `30s`.\",\"type\":\"string\"},\"path\":{\"description\":\"The path an HTTP probe requests, starting with `/`, at most 1024 characters of printable ASCII without spaces. `/` when not set; refused on a TCP check.\",\"type\":\"string\"},\"port\":{\"description\":\"The port probed, 1 to 65535. 0 or not set: the port the target receives traffic on.\",\"type\":\"integer\"},\"protocol\":{\"description\":\"How a target is probed. `TCP` when not set.\",\"enum\":[\"TCP\",\"HTTP\"],\"type\":\"string\"},\"timeout\":{\"description\":\"How long a probe waits for its answer, in whole seconds from 2 seconds to below `interval`. 5 seconds when not set.\\n\\nSeconds with an `s`, such as `30s`.\",\"type\":\"string\"},\"unhealthyThreshold\":{\"description\":\"Probes in a row that have to fail before a target is unhealthy, 2 to 10. 3 when 0 or not set.\",\"type\":\"integer\"}},\"type\":\"object\"},\"name\":{\"description\":\"The target group's resource name.\",\"type\":\"string\"},\"port\":{\"description\":\"The port the targets receive traffic on, 1 to 65535, unless a target names a port of its own.\",\"type\":\"integer\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"}},\"required\":[\"name\"],\"type\":\"object\"},\"updateMask\":{\"description\":\"The fields to change: `port`, `healthCheck`, `deregistrationDelay`, `tags`, or `*`. `healthCheck` replaces the whole check: a field of it left out takes its default.\\n\\nField names in camel case, separated by commas, such as `sizeGib,tags`.\",\"type\":\"string\"}},\"required\":[\"targetGroup\",\"updateMask\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_delete_target_group",
+        title: "Delete target group",
+        description: "Deletes a target group and deregisters its targets. Refused with `FAILED_PRECONDITION` while a load balancer's listener forwards to it. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The target group to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: true,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_get_target",
+        title: "Get target",
+        description: "Returns a target.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The target to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_list_targets",
+        title: "List targets",
+        description: "Lists a target group's targets, oldest first.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most targets to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The target group whose targets to list, `projects/{project}/regions/{region}/targetGroups/{target_group}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_create_target",
+        title: "Create target",
+        description: "Registers a network interface with a target group. The interface has to be in the target group's VPC, in any zone of its region. Registering an interface and port the group has already is refused with `FAILED_PRECONDITION`. A target group holds at most 100 targets by default, as the `max_targets_per_target_group` quota sets; more are refused with `INVALID_ARGUMENT`. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"parent\":{\"description\":\"The target group to register the target with, `projects/{project}/regions/{region}/targetGroups/{target_group}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of registering the target again.\",\"type\":\"string\"},\"target\":{\"additionalProperties\":false,\"description\":\"The target to register: its network interface, and optionally its port and tags.\",\"properties\":{\"networkInterface\":{\"description\":\"The network interface that receives the traffic, by its full name: an interface of the target group's VPC, in any zone of its region.\",\"type\":\"string\"},\"port\":{\"description\":\"The port the interface receives traffic on, 1 to 65535. 0 or not set: the target group's port.\",\"type\":\"integer\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"}},\"required\":[\"networkInterface\"],\"type\":\"object\"}},\"required\":[\"parent\",\"target\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_update_target",
+        title: "Update target",
+        description: "Changes a target's tags; its interface and port never change. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of changing the target again.\",\"type\":\"string\"},\"target\":{\"additionalProperties\":false,\"description\":\"The target, by its name, with the fields to change.\",\"properties\":{\"name\":{\"description\":\"The target's resource name.\",\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"}},\"required\":[\"name\"],\"type\":\"object\"},\"updateMask\":{\"description\":\"The fields to change: `tags`, or `*`.\\n\\nField names in camel case, separated by commas, such as `sizeGib,tags`.\",\"type\":\"string\"}},\"required\":[\"target\",\"updateMask\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_delete_target",
+        title: "Delete target",
+        description: "Deregisters a target from its target group. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The target to deregister.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: true,
+            idempotent: true,
+        },
+    },
+    ToolDef {
         name: "network_get_vpc",
         title: "Get vpc",
         description: "Returns a VPC.",
@@ -1069,6 +1157,16 @@ pub(crate) async fn call(
             "network_create_subnet" => create_subnet(client, arguments).await,
             "network_update_subnet" => update_subnet(client, arguments).await,
             "network_delete_subnet" => delete_subnet(client, arguments).await,
+            "network_get_target_group" => get_target_group(client, arguments).await,
+            "network_list_target_groups" => list_target_groups(client, arguments).await,
+            "network_create_target_group" => create_target_group(client, arguments).await,
+            "network_update_target_group" => update_target_group(client, arguments).await,
+            "network_delete_target_group" => delete_target_group(client, arguments).await,
+            "network_get_target" => get_target(client, arguments).await,
+            "network_list_targets" => list_targets(client, arguments).await,
+            "network_create_target" => create_target(client, arguments).await,
+            "network_update_target" => update_target(client, arguments).await,
+            "network_delete_target" => delete_target(client, arguments).await,
             "network_get_vpc" => get_vpc(client, arguments).await,
             "network_list_vpcs" => list_vpcs(client, arguments).await,
             "network_create_vpc" => create_vpc(client, arguments).await,
@@ -2108,6 +2206,124 @@ async fn delete_subnet(
     )?;
     let response = ::origincloud_network::v1beta1::SubnetClient::new(client)
         .delete_subnet(request)
+        .await?;
+    finish(response).await
+}
+async fn get_target_group(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::GetTargetGroupRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::TargetGroupClient::new(client)
+        .get_target_group(request)
+        .await?;
+    reply(&response)
+}
+async fn list_target_groups(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::ListTargetGroupsRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::TargetGroupClient::new(client)
+        .list_target_groups(request)
+        .await?;
+    reply(&response)
+}
+async fn create_target_group(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::CreateTargetGroupRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::TargetGroupClient::new(client)
+        .create_target_group(request)
+        .await?;
+    finish(response).await
+}
+async fn update_target_group(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::UpdateTargetGroupRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::TargetGroupClient::new(client)
+        .update_target_group(request)
+        .await?;
+    finish(response).await
+}
+async fn delete_target_group(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::DeleteTargetGroupRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::TargetGroupClient::new(client)
+        .delete_target_group(request)
+        .await?;
+    finish(response).await
+}
+async fn get_target(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::GetTargetRequest = request(arguments)?;
+    let response = ::origincloud_network::v1beta1::TargetClient::new(client)
+        .get_target(request)
+        .await?;
+    reply(&response)
+}
+async fn list_targets(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::ListTargetsRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::TargetClient::new(client)
+        .list_targets(request)
+        .await?;
+    reply(&response)
+}
+async fn create_target(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::CreateTargetRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::TargetClient::new(client)
+        .create_target(request)
+        .await?;
+    finish(response).await
+}
+async fn update_target(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::UpdateTargetRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::TargetClient::new(client)
+        .update_target(request)
+        .await?;
+    finish(response).await
+}
+async fn delete_target(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::DeleteTargetRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::TargetClient::new(client)
+        .delete_target(request)
         .await?;
     finish(response).await
 }
