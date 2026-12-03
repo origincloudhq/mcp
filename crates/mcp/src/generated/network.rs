@@ -284,94 +284,6 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         },
     },
     ToolDef {
-        name: "network_get_load_balancer",
-        title: "Get load balancer",
-        description: "Returns a load balancer.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The load balancer to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
-        effect: Effect::Read,
-    },
-    ToolDef {
-        name: "network_list_load_balancers",
-        title: "List load balancers",
-        description: "Lists the load balancers in a region, oldest first.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most load balancers to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The region whose load balancers to list, `projects/{project}/regions/{region}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
-        effect: Effect::Read,
-    },
-    ToolDef {
-        name: "network_create_load_balancer",
-        title: "Create load balancer",
-        description: "Creates a load balancer with a zonal part in each zone named. An internet-facing part holds the Floating IP it names until the load balancer is deleted: refused with `FAILED_PRECONDITION` when the address is associated with a network interface or held by a NAT gateway, a VPN connection or another load balancer. An internal part takes an address of its subnet. Refused with `INVALID_ARGUMENT` naming the field for a value out of its range, and once the project's or organization's `max_load_balancers` quota is used up, 10 by default. The operation is done once the change is recorded; the load balancer is `PROVISIONING` until it serves.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"loadBalancer\":{\"additionalProperties\":false,\"description\":\"The load balancer to create: its scheme and zonal parts, and optionally its tags.\",\"properties\":{\"scheme\":{\"description\":\"Who can reach the load balancer.\",\"enum\":[\"INTERNET_FACING\",\"INTERNAL\"],\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"},\"zonalParts\":{\"description\":\"The load balancer's part in each zone it is enabled in: at least one, at most one per zone, all in subnets of one VPC. Fixed at creation: no part is added, removed or changed later.\",\"items\":{\"additionalProperties\":false,\"properties\":{\"floatingIp\":{\"description\":\"The Floating IP an internet-facing part is reached on, by its full name: one of the same project, in the subnet's zone, not associated with a network interface and held by nothing else. Required for an internet-facing load balancer, refused for an internal one. Deleting the load balancer keeps the Floating IP.\",\"type\":\"string\"},\"subnet\":{\"description\":\"The subnet the part is in, by its full name: a subnet of the same project, in a zone of the load balancer's region. The part's zone is the subnet's.\",\"type\":\"string\"}},\"required\":[\"subnet\"],\"type\":\"object\"},\"type\":\"array\"}},\"required\":[\"scheme\",\"zonalParts\"],\"type\":\"object\"},\"parent\":{\"description\":\"The region to create the load balancer in, `projects/{project}/regions/{region}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of creating a second load balancer.\",\"type\":\"string\"}},\"required\":[\"parent\",\"loadBalancer\"],\"type\":\"object\"}",
-        effect: Effect::Write {
-            destructive: false,
-            idempotent: true,
-        },
-    },
-    ToolDef {
-        name: "network_update_load_balancer",
-        title: "Update load balancer",
-        description: "Changes a load balancer's tags. Its scheme and zonal parts never change. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"loadBalancer\":{\"additionalProperties\":false,\"description\":\"The load balancer, by its name, with the fields to change.\",\"properties\":{\"name\":{\"description\":\"The load balancer's resource name.\",\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"}},\"required\":[\"name\"],\"type\":\"object\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of changing the load balancer again.\",\"type\":\"string\"},\"updateMask\":{\"description\":\"The fields to change: `tags`, or `*`.\\n\\nField names in camel case, separated by commas, such as `sizeGib,tags`.\",\"type\":\"string\"}},\"required\":[\"loadBalancer\",\"updateMask\"],\"type\":\"object\"}",
-        effect: Effect::Write {
-            destructive: false,
-            idempotent: true,
-        },
-    },
-    ToolDef {
-        name: "network_delete_load_balancer",
-        title: "Delete load balancer",
-        description: "Deletes a load balancer with its listeners. Its Floating IPs stay allocated, free to hold again; an internal part's address goes back to its subnet. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The load balancer to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
-        effect: Effect::Write {
-            destructive: true,
-            idempotent: true,
-        },
-    },
-    ToolDef {
-        name: "network_get_listener",
-        title: "Get listener",
-        description: "Returns a listener.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The listener to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
-        effect: Effect::Read,
-    },
-    ToolDef {
-        name: "network_list_listeners",
-        title: "List listeners",
-        description: "Lists a load balancer's listeners, oldest first.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most listeners to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The load balancer whose listeners to list, `projects/{project}/regions/{region}/loadBalancers/{load_balancer}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
-        effect: Effect::Read,
-    },
-    ToolDef {
-        name: "network_create_listener",
-        title: "Create listener",
-        description: "Creates a listener. Its target group has to be in the load balancer's VPC and of the listener's protocol. A second listener on the same protocol and port is refused with `FAILED_PRECONDITION`. A load balancer holds at most 10 listeners by default, as the `max_listeners_per_load_balancer` quota sets; more are refused with `INVALID_ARGUMENT`. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"listener\":{\"additionalProperties\":false,\"description\":\"The listener to create: its protocol, port and target group, and optionally its tags.\",\"properties\":{\"port\":{\"description\":\"The port the listener accepts connections on, 1 to 65535.\",\"type\":\"integer\"},\"protocol\":{\"description\":\"The traffic the listener accepts.\",\"enum\":[\"TCP\",\"UDP\"],\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"},\"targetGroup\":{\"description\":\"The target group the connections are forwarded to, by its full name: one in the load balancer's VPC, of the listener's protocol.\",\"type\":\"string\"}},\"required\":[\"protocol\",\"port\",\"targetGroup\"],\"type\":\"object\"},\"parent\":{\"description\":\"The load balancer to create the listener on, `projects/{project}/regions/{region}/loadBalancers/{load_balancer}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of creating a second listener.\",\"type\":\"string\"}},\"required\":[\"parent\",\"listener\"],\"type\":\"object\"}",
-        effect: Effect::Write {
-            destructive: false,
-            idempotent: true,
-        },
-    },
-    ToolDef {
-        name: "network_update_listener",
-        title: "Update listener",
-        description: "Changes a listener's target group and tags; its protocol and port never change. The new target group has to be in the load balancer's VPC and of the listener's protocol. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"listener\":{\"additionalProperties\":false,\"description\":\"The listener, by its name, with the fields to change.\",\"properties\":{\"name\":{\"description\":\"The listener's resource name.\",\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"},\"targetGroup\":{\"description\":\"The target group the connections are forwarded to, by its full name: one in the load balancer's VPC, of the listener's protocol.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of changing the listener again.\",\"type\":\"string\"},\"updateMask\":{\"description\":\"The fields to change: `targetGroup`, `tags`, or `*`.\\n\\nField names in camel case, separated by commas, such as `sizeGib,tags`.\",\"type\":\"string\"}},\"required\":[\"listener\",\"updateMask\"],\"type\":\"object\"}",
-        effect: Effect::Write {
-            destructive: false,
-            idempotent: true,
-        },
-    },
-    ToolDef {
-        name: "network_delete_listener",
-        title: "Delete listener",
-        description: "Deletes a listener. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The listener to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
-        effect: Effect::Write {
-            destructive: true,
-            idempotent: true,
-        },
-    },
-    ToolDef {
         name: "network_get_nat_gateway",
         title: "Get nat gateway",
         description: "Returns a NAT gateway.",
@@ -454,6 +366,94 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         title: "Delete network interface",
         description: "Deletes a network interface with its security group associations. Refused while it is attached to an instance or a floating IP is associated with it. The operation is done once the change is recorded; the network applies it within seconds.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The network interface to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: true,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_get_network_load_balancer",
+        title: "Get network load balancer",
+        description: "Returns a network load balancer.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The network load balancer to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_list_network_load_balancers",
+        title: "List network load balancers",
+        description: "Lists the network load balancers in a region, oldest first.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most network load balancers to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The region whose network load balancers to list, `projects/{project}/regions/{region}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_create_network_load_balancer",
+        title: "Create network load balancer",
+        description: "Creates a network load balancer with a zonal part in each zone named. An internet-facing part holds the Floating IP it names until the network load balancer is deleted: refused with `FAILED_PRECONDITION` when the address is associated with a network interface or held by a NAT gateway, a VPN connection or another network load balancer. An internal part takes an address of its subnet. Refused with `INVALID_ARGUMENT` naming the field for a value out of its range, and once the project's or organization's `max_load_balancers` quota is used up, 10 by default. The operation is done once the change is recorded; the network load balancer is `PROVISIONING` until it serves.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"networkLoadBalancer\":{\"additionalProperties\":false,\"description\":\"The network load balancer to create: its scheme and zonal parts, and optionally its tags.\",\"properties\":{\"scheme\":{\"description\":\"Who can reach the network load balancer.\",\"enum\":[\"INTERNET_FACING\",\"INTERNAL\"],\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"},\"zonalParts\":{\"description\":\"The network load balancer's part in each zone it is enabled in: at least one, at most one per zone, all in subnets of one VPC. Fixed at creation: no part is added, removed or changed later.\",\"items\":{\"additionalProperties\":false,\"properties\":{\"floatingIp\":{\"description\":\"The Floating IP an internet-facing part is reached on, by its full name: one of the same project, in the subnet's zone, not associated with a network interface and held by nothing else. Required for an internet-facing network load balancer, refused for an internal one. Deleting the network load balancer keeps the Floating IP.\",\"type\":\"string\"},\"subnet\":{\"description\":\"The subnet the part is in, by its full name: a subnet of the same project, in a zone of the network load balancer's region. The part's zone is the subnet's.\",\"type\":\"string\"}},\"required\":[\"subnet\"],\"type\":\"object\"},\"type\":\"array\"}},\"required\":[\"scheme\",\"zonalParts\"],\"type\":\"object\"},\"parent\":{\"description\":\"The region to create the network load balancer in, `projects/{project}/regions/{region}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of creating a second network load balancer.\",\"type\":\"string\"}},\"required\":[\"parent\",\"networkLoadBalancer\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_update_network_load_balancer",
+        title: "Update network load balancer",
+        description: "Changes a network load balancer's tags. Its scheme and zonal parts never change. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"networkLoadBalancer\":{\"additionalProperties\":false,\"description\":\"The network load balancer, by its name, with the fields to change.\",\"properties\":{\"name\":{\"description\":\"The network load balancer's resource name.\",\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"}},\"required\":[\"name\"],\"type\":\"object\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of changing the network load balancer again.\",\"type\":\"string\"},\"updateMask\":{\"description\":\"The fields to change: `tags`, or `*`.\\n\\nField names in camel case, separated by commas, such as `sizeGib,tags`.\",\"type\":\"string\"}},\"required\":[\"networkLoadBalancer\",\"updateMask\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_delete_network_load_balancer",
+        title: "Delete network load balancer",
+        description: "Deletes a network load balancer with its listeners. Its Floating IPs stay allocated, free to hold again; an internal part's address goes back to its subnet. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The network load balancer to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: true,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_get_listener",
+        title: "Get listener",
+        description: "Returns a listener.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The listener to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_list_listeners",
+        title: "List listeners",
+        description: "Lists a network load balancer's listeners, oldest first.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most listeners to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The network load balancer whose listeners to list, `projects/{project}/regions/{region}/networkLoadBalancers/{network_load_balancer}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_create_listener",
+        title: "Create listener",
+        description: "Creates a listener. Its target group has to be in the network load balancer's VPC and of the listener's protocol. A second listener on the same protocol and port is refused with `FAILED_PRECONDITION`. A network load balancer holds at most 10 listeners by default, as the `max_listeners_per_load_balancer` quota sets; more are refused with `INVALID_ARGUMENT`. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"listener\":{\"additionalProperties\":false,\"description\":\"The listener to create: its protocol, port and target group, and optionally its tags.\",\"properties\":{\"port\":{\"description\":\"The port the listener accepts connections on, 1 to 65535.\",\"type\":\"integer\"},\"protocol\":{\"description\":\"The traffic the listener accepts.\",\"enum\":[\"TCP\",\"UDP\"],\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"},\"targetGroup\":{\"description\":\"The target group the connections are forwarded to, by its full name: one in the network load balancer's VPC, of the listener's protocol.\",\"type\":\"string\"}},\"required\":[\"protocol\",\"port\",\"targetGroup\"],\"type\":\"object\"},\"parent\":{\"description\":\"The network load balancer to create the listener on, `projects/{project}/regions/{region}/networkLoadBalancers/{network_load_balancer}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of creating a second listener.\",\"type\":\"string\"}},\"required\":[\"parent\",\"listener\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_update_listener",
+        title: "Update listener",
+        description: "Changes a listener's target group and tags; its protocol and port never change. The new target group has to be in the network load balancer's VPC and of the listener's protocol. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"listener\":{\"additionalProperties\":false,\"description\":\"The listener, by its name, with the fields to change.\",\"properties\":{\"name\":{\"description\":\"The listener's resource name.\",\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"},\"targetGroup\":{\"description\":\"The target group the connections are forwarded to, by its full name: one in the network load balancer's VPC, of the listener's protocol.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of changing the listener again.\",\"type\":\"string\"},\"updateMask\":{\"description\":\"The fields to change: `targetGroup`, `tags`, or `*`.\\n\\nField names in camel case, separated by commas, such as `sizeGib,tags`.\",\"type\":\"string\"}},\"required\":[\"listener\",\"updateMask\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_delete_listener",
+        title: "Delete listener",
+        description: "Deletes a listener. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The listener to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
             idempotent: true,
@@ -852,7 +852,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "network_delete_target_group",
         title: "Delete target group",
-        description: "Deletes a target group and deregisters its targets. Refused with `FAILED_PRECONDITION` while a load balancer's listener forwards to it. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        description: "Deletes a target group and deregisters its targets. Refused with `FAILED_PRECONDITION` while a network load balancer's listener forwards to it. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The target group to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
@@ -1134,22 +1134,6 @@ pub(crate) async fn call(
             "network_delete_internet_gateway" => {
                 delete_internet_gateway(client, arguments).await
             }
-            "network_get_load_balancer" => get_load_balancer(client, arguments).await,
-            "network_list_load_balancers" => list_load_balancers(client, arguments).await,
-            "network_create_load_balancer" => {
-                create_load_balancer(client, arguments).await
-            }
-            "network_update_load_balancer" => {
-                update_load_balancer(client, arguments).await
-            }
-            "network_delete_load_balancer" => {
-                delete_load_balancer(client, arguments).await
-            }
-            "network_get_listener" => get_listener(client, arguments).await,
-            "network_list_listeners" => list_listeners(client, arguments).await,
-            "network_create_listener" => create_listener(client, arguments).await,
-            "network_update_listener" => update_listener(client, arguments).await,
-            "network_delete_listener" => delete_listener(client, arguments).await,
             "network_get_nat_gateway" => get_nat_gateway(client, arguments).await,
             "network_list_nat_gateways" => list_nat_gateways(client, arguments).await,
             "network_create_nat_gateway" => create_nat_gateway(client, arguments).await,
@@ -1170,6 +1154,26 @@ pub(crate) async fn call(
             "network_delete_network_interface" => {
                 delete_network_interface(client, arguments).await
             }
+            "network_get_network_load_balancer" => {
+                get_network_load_balancer(client, arguments).await
+            }
+            "network_list_network_load_balancers" => {
+                list_network_load_balancers(client, arguments).await
+            }
+            "network_create_network_load_balancer" => {
+                create_network_load_balancer(client, arguments).await
+            }
+            "network_update_network_load_balancer" => {
+                update_network_load_balancer(client, arguments).await
+            }
+            "network_delete_network_load_balancer" => {
+                delete_network_load_balancer(client, arguments).await
+            }
+            "network_get_listener" => get_listener(client, arguments).await,
+            "network_list_listeners" => list_listeners(client, arguments).await,
+            "network_create_listener" => create_listener(client, arguments).await,
+            "network_update_listener" => update_listener(client, arguments).await,
+            "network_delete_listener" => delete_listener(client, arguments).await,
             "network_get_resolver_policy" => get_resolver_policy(client, arguments).await,
             "network_list_resolver_policies" => {
                 list_resolver_policies(client, arguments).await
@@ -1683,126 +1687,6 @@ async fn delete_internet_gateway(
         .await?;
     finish(response).await
 }
-async fn get_load_balancer(
-    client: &::origincloud_core::Client,
-    arguments: ::serde_json::Map<String, ::serde_json::Value>,
-) -> Result<Reply, ToolError> {
-    let request: ::origincloud_network::v1beta1::GetLoadBalancerRequest = request(
-        arguments,
-    )?;
-    let response = ::origincloud_network::v1beta1::LoadBalancerClient::new(client)
-        .get_load_balancer(request)
-        .await?;
-    reply(&response)
-}
-async fn list_load_balancers(
-    client: &::origincloud_core::Client,
-    arguments: ::serde_json::Map<String, ::serde_json::Value>,
-) -> Result<Reply, ToolError> {
-    let request: ::origincloud_network::v1beta1::ListLoadBalancersRequest = request(
-        arguments,
-    )?;
-    let response = ::origincloud_network::v1beta1::LoadBalancerClient::new(client)
-        .list_load_balancers(request)
-        .await?;
-    reply(&response)
-}
-async fn create_load_balancer(
-    client: &::origincloud_core::Client,
-    arguments: ::serde_json::Map<String, ::serde_json::Value>,
-) -> Result<Reply, ToolError> {
-    let request: ::origincloud_network::v1beta1::CreateLoadBalancerRequest = request(
-        arguments,
-    )?;
-    let response = ::origincloud_network::v1beta1::LoadBalancerClient::new(client)
-        .create_load_balancer(request)
-        .await?;
-    finish(response).await
-}
-async fn update_load_balancer(
-    client: &::origincloud_core::Client,
-    arguments: ::serde_json::Map<String, ::serde_json::Value>,
-) -> Result<Reply, ToolError> {
-    let request: ::origincloud_network::v1beta1::UpdateLoadBalancerRequest = request(
-        arguments,
-    )?;
-    let response = ::origincloud_network::v1beta1::LoadBalancerClient::new(client)
-        .update_load_balancer(request)
-        .await?;
-    finish(response).await
-}
-async fn delete_load_balancer(
-    client: &::origincloud_core::Client,
-    arguments: ::serde_json::Map<String, ::serde_json::Value>,
-) -> Result<Reply, ToolError> {
-    let request: ::origincloud_network::v1beta1::DeleteLoadBalancerRequest = request(
-        arguments,
-    )?;
-    let response = ::origincloud_network::v1beta1::LoadBalancerClient::new(client)
-        .delete_load_balancer(request)
-        .await?;
-    finish(response).await
-}
-async fn get_listener(
-    client: &::origincloud_core::Client,
-    arguments: ::serde_json::Map<String, ::serde_json::Value>,
-) -> Result<Reply, ToolError> {
-    let request: ::origincloud_network::v1beta1::GetListenerRequest = request(
-        arguments,
-    )?;
-    let response = ::origincloud_network::v1beta1::ListenerClient::new(client)
-        .get_listener(request)
-        .await?;
-    reply(&response)
-}
-async fn list_listeners(
-    client: &::origincloud_core::Client,
-    arguments: ::serde_json::Map<String, ::serde_json::Value>,
-) -> Result<Reply, ToolError> {
-    let request: ::origincloud_network::v1beta1::ListListenersRequest = request(
-        arguments,
-    )?;
-    let response = ::origincloud_network::v1beta1::ListenerClient::new(client)
-        .list_listeners(request)
-        .await?;
-    reply(&response)
-}
-async fn create_listener(
-    client: &::origincloud_core::Client,
-    arguments: ::serde_json::Map<String, ::serde_json::Value>,
-) -> Result<Reply, ToolError> {
-    let request: ::origincloud_network::v1beta1::CreateListenerRequest = request(
-        arguments,
-    )?;
-    let response = ::origincloud_network::v1beta1::ListenerClient::new(client)
-        .create_listener(request)
-        .await?;
-    finish(response).await
-}
-async fn update_listener(
-    client: &::origincloud_core::Client,
-    arguments: ::serde_json::Map<String, ::serde_json::Value>,
-) -> Result<Reply, ToolError> {
-    let request: ::origincloud_network::v1beta1::UpdateListenerRequest = request(
-        arguments,
-    )?;
-    let response = ::origincloud_network::v1beta1::ListenerClient::new(client)
-        .update_listener(request)
-        .await?;
-    finish(response).await
-}
-async fn delete_listener(
-    client: &::origincloud_core::Client,
-    arguments: ::serde_json::Map<String, ::serde_json::Value>,
-) -> Result<Reply, ToolError> {
-    let request: ::origincloud_network::v1beta1::DeleteListenerRequest = request(
-        arguments,
-    )?;
-    let response = ::origincloud_network::v1beta1::ListenerClient::new(client)
-        .delete_listener(request)
-        .await?;
-    finish(response).await
-}
 async fn get_nat_gateway(
     client: &::origincloud_core::Client,
     arguments: ::serde_json::Map<String, ::serde_json::Value>,
@@ -1920,6 +1804,126 @@ async fn delete_network_interface(
     )?;
     let response = ::origincloud_network::v1beta1::NetworkInterfaceClient::new(client)
         .delete_network_interface(request)
+        .await?;
+    finish(response).await
+}
+async fn get_network_load_balancer(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::GetNetworkLoadBalancerRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::NetworkLoadBalancerClient::new(client)
+        .get_network_load_balancer(request)
+        .await?;
+    reply(&response)
+}
+async fn list_network_load_balancers(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::ListNetworkLoadBalancersRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::NetworkLoadBalancerClient::new(client)
+        .list_network_load_balancers(request)
+        .await?;
+    reply(&response)
+}
+async fn create_network_load_balancer(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::CreateNetworkLoadBalancerRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::NetworkLoadBalancerClient::new(client)
+        .create_network_load_balancer(request)
+        .await?;
+    finish(response).await
+}
+async fn update_network_load_balancer(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::UpdateNetworkLoadBalancerRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::NetworkLoadBalancerClient::new(client)
+        .update_network_load_balancer(request)
+        .await?;
+    finish(response).await
+}
+async fn delete_network_load_balancer(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::DeleteNetworkLoadBalancerRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::NetworkLoadBalancerClient::new(client)
+        .delete_network_load_balancer(request)
+        .await?;
+    finish(response).await
+}
+async fn get_listener(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::GetListenerRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::ListenerClient::new(client)
+        .get_listener(request)
+        .await?;
+    reply(&response)
+}
+async fn list_listeners(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::ListListenersRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::ListenerClient::new(client)
+        .list_listeners(request)
+        .await?;
+    reply(&response)
+}
+async fn create_listener(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::CreateListenerRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::ListenerClient::new(client)
+        .create_listener(request)
+        .await?;
+    finish(response).await
+}
+async fn update_listener(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::UpdateListenerRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::ListenerClient::new(client)
+        .update_listener(request)
+        .await?;
+    finish(response).await
+}
+async fn delete_listener(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::DeleteListenerRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::ListenerClient::new(client)
+        .delete_listener(request)
         .await?;
     finish(response).await
 }
