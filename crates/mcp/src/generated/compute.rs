@@ -34,6 +34,50 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         effect: Effect::Read,
     },
     ToolDef {
+        name: "compute_get_health_check",
+        title: "Get health check",
+        description: "Returns a health check.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The health check to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "compute_list_health_checks",
+        title: "List health checks",
+        description: "Lists an instance's health checks, oldest first.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most health checks to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The instance whose health checks to list, `projects/{project}/zones/{zone}/instances/{instance}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "compute_create_health_check",
+        title: "Create health check",
+        description: "Creates a health check on an instance. Refused with `BAD_REQUEST` naming `ipv4Address` when it isn't an address of the instance, and naming `quota` when the instance holds its quota of health checks already.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"healthCheck\":{\"additionalProperties\":false,\"description\":\"The health check to create.\",\"properties\":{\"expectedStatus\":{\"description\":\"The HTTP statuses that count as healthy: one status (`200`) or a range (`200-299`), each from 200 to 599. `200-399` when not set; refused on a TCP check.\",\"type\":\"string\"},\"healthyThreshold\":{\"description\":\"Probes in a row that have to succeed before the check is healthy, 2 to 10. 3 when 0 or not set.\",\"type\":\"integer\"},\"interval\":{\"description\":\"How often the service is probed: 10 or 30 seconds, each priced as its own product. 30 seconds when not set.\\n\\nSeconds with an `s`, such as `30s`.\",\"type\":\"string\"},\"ipv4Address\":{\"description\":\"The address probed: an IPv4 address of one of the instance's network interfaces, in dotted-quad form.\",\"type\":\"string\"},\"path\":{\"description\":\"The path an HTTP probe requests, starting with `/`, at most 1024 characters of printable ASCII without spaces. `/` when not set; refused on a TCP check.\",\"type\":\"string\"},\"port\":{\"description\":\"The port probed, 1 to 65535.\",\"type\":\"integer\"},\"protocol\":{\"description\":\"How the service is probed. `TCP` when not set.\",\"enum\":[\"TCP\",\"HTTP\"],\"type\":\"string\"},\"timeout\":{\"description\":\"How long a probe waits for its answer, in whole seconds from 2 seconds to below `interval`. 5 seconds when not set.\\n\\nSeconds with an `s`, such as `30s`.\",\"type\":\"string\"},\"unhealthyThreshold\":{\"description\":\"Probes in a row that have to fail before the check is unhealthy, 2 to 10. 3 when 0 or not set.\",\"type\":\"integer\"}},\"required\":[\"ipv4Address\",\"port\"],\"type\":\"object\"},\"parent\":{\"description\":\"The instance to create the health check on, `projects/{project}/zones/{zone}/instances/{instance}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id creates no second health check and returns the first request's.\",\"type\":\"string\"}},\"required\":[\"parent\",\"healthCheck\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "compute_update_health_check",
+        title: "Update health check",
+        description: "Changes a health check's fields that `updateMask` names; a field it names and the request leaves unset goes back to its default.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"healthCheck\":{\"additionalProperties\":false,\"description\":\"The health check, by its name, with the fields to set.\",\"properties\":{\"expectedStatus\":{\"description\":\"The HTTP statuses that count as healthy: one status (`200`) or a range (`200-299`), each from 200 to 599. `200-399` when not set; refused on a TCP check.\",\"type\":\"string\"},\"healthyThreshold\":{\"description\":\"Probes in a row that have to succeed before the check is healthy, 2 to 10. 3 when 0 or not set.\",\"type\":\"integer\"},\"interval\":{\"description\":\"How often the service is probed: 10 or 30 seconds, each priced as its own product. 30 seconds when not set.\\n\\nSeconds with an `s`, such as `30s`.\",\"type\":\"string\"},\"ipv4Address\":{\"description\":\"The address probed: an IPv4 address of one of the instance's network interfaces, in dotted-quad form.\",\"type\":\"string\"},\"name\":{\"description\":\"The health check's resource name.\",\"type\":\"string\"},\"path\":{\"description\":\"The path an HTTP probe requests, starting with `/`, at most 1024 characters of printable ASCII without spaces. `/` when not set; refused on a TCP check.\",\"type\":\"string\"},\"port\":{\"description\":\"The port probed, 1 to 65535.\",\"type\":\"integer\"},\"protocol\":{\"description\":\"How the service is probed. `TCP` when not set.\",\"enum\":[\"TCP\",\"HTTP\"],\"type\":\"string\"},\"timeout\":{\"description\":\"How long a probe waits for its answer, in whole seconds from 2 seconds to below `interval`. 5 seconds when not set.\\n\\nSeconds with an `s`, such as `30s`.\",\"type\":\"string\"},\"unhealthyThreshold\":{\"description\":\"Probes in a row that have to fail before the check is unhealthy, 2 to 10. 3 when 0 or not set.\",\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id changes nothing again and returns the first request's result.\",\"type\":\"string\"},\"updateMask\":{\"description\":\"The fields to change: any of `protocol`, `ipv4Address`, `port`, `path`, `expectedStatus`, `interval`, `timeout`, `healthyThreshold` and `unhealthyThreshold`. `*` is all of them. A change of `protocol` alone resets `path` and `expectedStatus` to their defaults.\\n\\nField names in camel case, separated by commas, such as `sizeGib,tags`.\",\"type\":\"string\"}},\"required\":[\"healthCheck\",\"updateMask\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "compute_delete_health_check",
+        title: "Delete health check",
+        description: "Deletes a health check.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The health check to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id deletes nothing again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: true,
+            idempotent: true,
+        },
+    },
+    ToolDef {
         name: "compute_get_image",
         title: "Get image",
         description: "Returns one of the project's own images.",
@@ -358,6 +402,11 @@ pub(crate) async fn call(
             "compute_list_instance_types" => list_instance_types(client, arguments).await,
             "compute_get_image_family" => get_image_family(client, arguments).await,
             "compute_list_image_families" => list_image_families(client, arguments).await,
+            "compute_get_health_check" => get_health_check(client, arguments).await,
+            "compute_list_health_checks" => list_health_checks(client, arguments).await,
+            "compute_create_health_check" => create_health_check(client, arguments).await,
+            "compute_update_health_check" => update_health_check(client, arguments).await,
+            "compute_delete_health_check" => delete_health_check(client, arguments).await,
             "compute_get_image" => get_image(client, arguments).await,
             "compute_list_images" => list_images(client, arguments).await,
             "compute_create_image" => create_image(client, arguments).await,
@@ -469,6 +518,66 @@ async fn list_image_families(
     )?;
     let response = ::origincloud_compute::v1beta1::ImageFamilyClient::new(client)
         .list_image_families(request)
+        .await?;
+    reply(&response)
+}
+async fn get_health_check(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::GetHealthCheckRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::HealthCheckClient::new(client)
+        .get_health_check(request)
+        .await?;
+    reply(&response)
+}
+async fn list_health_checks(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::ListHealthChecksRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::HealthCheckClient::new(client)
+        .list_health_checks(request)
+        .await?;
+    reply(&response)
+}
+async fn create_health_check(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::CreateHealthCheckRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::HealthCheckClient::new(client)
+        .create_health_check(request)
+        .await?;
+    reply(&response)
+}
+async fn update_health_check(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::UpdateHealthCheckRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::HealthCheckClient::new(client)
+        .update_health_check(request)
+        .await?;
+    reply(&response)
+}
+async fn delete_health_check(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::DeleteHealthCheckRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::HealthCheckClient::new(client)
+        .delete_health_check(request)
         .await?;
     reply(&response)
 }
