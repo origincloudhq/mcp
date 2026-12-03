@@ -87,7 +87,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "iam_list_roles",
         title: "List roles",
-        description: "Lists every predefined role, in catalog order.",
+        description: "Lists every predefined role, in catalog order. Each is named `roles/{role}`: Origin Cloud manages it, and no one can edit it.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}",
         effect: Effect::Read,
     },
