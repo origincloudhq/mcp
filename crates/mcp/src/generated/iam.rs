@@ -80,16 +80,56 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "iam_get_role",
         title: "Get role",
-        description: "Returns a role.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The role to return, `roles/{role}`.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        description: "Returns a role: a predefined one, or a custom one, deleted or not, until its `purgeTime`. A custom role needs `iam.role.get` on its organization or project; a predefined role needs no permission.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The role to return: `roles/{role}`, `organizations/{organization}/roles/{role}` or `projects/{project}/roles/{role}`.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
     ToolDef {
         name: "iam_list_roles",
         title: "List roles",
-        description: "Lists every predefined role, in catalog order. Each is named `roles/{role}`: Origin Cloud manages it, and no one can edit it.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}",
+        description: "Lists roles. Without a `parent`, every predefined role in catalog order, in one page, needing no permission. With an organization or a project as `parent`, that parent's custom roles, oldest first, a page at a time; a deleted one only when `showDeleted` is set. Needs `iam.role.list` on the parent.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most custom roles to return: at most 100, and 0 means 50. The predefined roles come in one page.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"Whose custom roles to list, `organizations/{organization}` or `projects/{project}`. Empty lists the predefined roles.\",\"type\":\"string\"},\"showDeleted\":{\"description\":\"Whether deleted custom roles are listed too, until their `purgeTime`.\",\"type\":\"boolean\"}},\"type\":\"object\"}",
         effect: Effect::Read,
+    },
+    ToolDef {
+        name: "iam_create_role",
+        title: "Create role",
+        description: "Creates a custom role in an organization or a project, under the id `roleId`. Refused with `CONFLICT` when the parent has a role of that id, a deleted one within its 7 days included, and with `BAD_REQUEST` (field `quota`) when the parent already has 300 custom roles, deleted ones within their 7 days included. Needs `iam.role.create` on the parent.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"parent\":{\"description\":\"Where to create the custom role, `organizations/{organization}` or `projects/{project}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the role the first request created, as it is now, instead of answering `CONFLICT`.\",\"type\":\"string\"},\"role\":{\"additionalProperties\":false,\"description\":\"The role: its `displayName`, `includedPermissions` and optionally its `description`.\",\"properties\":{\"description\":{\"description\":\"What holding the role allows, what it notably doesn't, and, for a role meant for one kind of program or service agent, who it is for: at most 1000 characters.\",\"type\":\"string\"},\"displayName\":{\"description\":\"The name the console shows, such as `Owner`: at most 100 characters. Required when a custom role is created.\",\"type\":\"string\"},\"etag\":{\"description\":\"A custom role's version, which changes with every change to it. Given to UpdateRole, the update is refused with `CONFLICT` unless the role is still this version. Empty for a predefined role.\",\"type\":\"string\"},\"includedPermissions\":{\"description\":\"The full names of the permissions the role grants, `//iam.origincloudapis.eu/permissions/{permission}`: a predefined role's in catalog order, a custom role's in the order they were set. A custom role needs at least one, each a permission ListPermissions lists, and none twice.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"},\"roleId\":{\"description\":\"The role's id, the last segment of its name: a lowercase letter, then 2 to 63 lowercase letters, digits, `_`, `.` or `-`, such as `deployer` or `ci.read-only`.\",\"type\":\"string\"}},\"required\":[\"parent\",\"roleId\",\"role\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "iam_update_role",
+        title: "Update role",
+        description: "Changes a custom role's `displayName`, `description` or `includedPermissions`, as `updateMask` names them. With an `etag`, refused with `CONFLICT` unless it is the role's current one. A deleted role is refused with `CONFLICT`: undelete it first. A predefined role is refused with `CONFLICT`. Needs `iam.role.update` on the role's parent, and every permission it adds held there by the caller (org-wide for an organization's role, in the project or org-wide for a project's); otherwise refused with `FORBIDDEN` naming the ones missing. Removing permissions, or changing only the display name or the description, needs nothing more.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the role as it is now, instead of changing it again.\",\"type\":\"string\"},\"role\":{\"additionalProperties\":false,\"description\":\"The custom role, by its name, with the fields to set, and optionally the `etag` it must still have.\",\"properties\":{\"description\":{\"description\":\"What holding the role allows, what it notably doesn't, and, for a role meant for one kind of program or service agent, who it is for: at most 1000 characters.\",\"type\":\"string\"},\"displayName\":{\"description\":\"The name the console shows, such as `Owner`: at most 100 characters. Required when a custom role is created.\",\"type\":\"string\"},\"etag\":{\"description\":\"A custom role's version, which changes with every change to it. Given to UpdateRole, the update is refused with `CONFLICT` unless the role is still this version. Empty for a predefined role.\",\"type\":\"string\"},\"includedPermissions\":{\"description\":\"The full names of the permissions the role grants, `//iam.origincloudapis.eu/permissions/{permission}`: a predefined role's in catalog order, a custom role's in the order they were set. A custom role needs at least one, each a permission ListPermissions lists, and none twice.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"name\":{\"description\":\"The role's resource name: `roles/{role}` for a predefined role, such as `roles/owner` or `roles/billing.administrator`, which Origin Cloud manages and no one can edit; `organizations/{organization}/roles/{role}` or `projects/{project}/roles/{role}` for a custom role. A role binding names its role by it.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"},\"updateMask\":{\"description\":\"The fields to change: `displayName`, `description`, `includedPermissions`, or `*` for all three.\\n\\nField names in camel case, separated by commas, such as `sizeGib,tags`.\",\"type\":\"string\"}},\"required\":[\"role\",\"updateMask\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "iam_delete_role",
+        title: "Delete role",
+        description: "Deletes a custom role: it becomes `DELETED` at once, with a `purgeTime` 7 days later. Until then UndeleteRole restores it, its id can't be used again, and it still counts against its parent's 300. After it, the role is gone. Deleting a deleted role succeeds and changes nothing. A predefined role is refused with `CONFLICT`. Needs `iam.role.delete` on the role's parent.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The custom role to delete.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: true,
+            idempotent: false,
+        },
+    },
+    ToolDef {
+        name: "iam_undelete_role",
+        title: "Undelete role",
+        description: "Restores a deleted custom role before its `purgeTime`: it becomes `ACTIVE` again, as it was. Refused with `CONFLICT` for a role that isn't deleted and for a predefined role. Needs `iam.role.undelete` on the role's parent, which `iam.role.delete` doesn't include, and every permission the role carries held there by the caller, as UpdateRole needs of the ones it adds; otherwise refused with `FORBIDDEN`.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The deleted custom role to restore.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the role as it is now, instead of answering `CONFLICT`.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
     },
     ToolDef {
         name: "iam_get_role_binding",
@@ -109,7 +149,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "iam_create_role_binding",
         title: "Create role binding",
         description: "Grants a role to a member. Needs `iam.role.assign` on the organization, for a project binding as well, and every permission of the role at the binding's scope: a permission held on the organization counts for any scope, one held on a project only for that project. A binding with `resources` needs every permission of the role on each resource it lists: a permission held on the resource's scope counts, and so does one held through a binding that lists the resource. Refused with `NOT_FOUND` when `member` names a user without an enabled account or a service account of another organization, and when `serviceAccount` names an account the organization doesn't have. Refused with `CONFLICT` when the member already holds the role at that scope with the same `resources`, and, for now, also with other `resources`: a member holds a role at one scope in one binding. Refused with `BAD_REQUEST`, naming the entry, when an entry of `resources` isn't a full name, is a resource of a kind that can't be listed, is outside the binding's organization or project, or is listed twice; when `resources` has more than 100 entries, is set together with `serviceAccount`, or lists a kind of resource none of the role's permissions applies to. Refused with `BAD_REQUEST` when the member is a deleted service account, names no service agent the platform has, or is a service agent and the role isn't one its service needs; when both `project` and `serviceAccount` are set; when `serviceAccount` names a deleted account; and when the role has a permission that doesn't act on one service account, which only `roles/iam.service-account-token-creator` has none of.\n\nWith `member` set to `user:{email}`, the account that verified the address is bound, as above. If no enabled account has verified it, the binding is created `PENDING`, organization-wide, and an invitation email is sent to the address. That also needs `iam.member.create` on the organization, and is refused with `BAD_REQUEST` when `project`, `serviceAccount` or `resources` is set and with `CONFLICT` when the address already holds a pending binding of the role in the organization. An address more than one account has verified is refused with `CONFLICT`. Repeated under its `requestId`, the call answers with the binding it created, pending or since activated.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"parent\":{\"description\":\"The organization to create the binding in, `organizations/{organization}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day returns the binding the first request created, as it is now, instead of being refused as a conflict.\",\"type\":\"string\"},\"roleBinding\":{\"additionalProperties\":false,\"description\":\"The binding to create: its member and role, and optionally its project or its service account.\",\"properties\":{\"member\":{\"description\":\"The full name of who holds the role: a user, `//iam.origincloudapis.eu/users/{user}`, one of the organization's service accounts, `//iam.origincloudapis.eu/organizations/{organization}/serviceAccounts/{service_account}`, or a platform service agent, `//iam.origincloudapis.eu/serviceAgents/{service_agent}`. A pending binding's member is `user:{email}`, the address it was granted to, as typed, until it becomes active. On create, `user:{email}` names a user by email address: see CreateRoleBinding.\",\"type\":\"string\"},\"project\":{\"description\":\"The full name of the project the binding is limited to, one of the organization's: `//resourcemanager.origincloudapis.eu/projects/{project}`. Empty for a binding on the whole organization, which covers every project in it, and for a binding on one service account.\",\"type\":\"string\"},\"resources\":{\"description\":\"The full names of the resources the binding is limited to within its organization or project, such as `//secretmanager.origincloudapis.eu/projects/{project}/regions/{region}/secrets/{secret}`, in name order; at most 100. The binding grants its role on these resources alone, and nothing on the rest of its scope or on the organization or the project itself. Empty for a binding on its whole scope. Each entry must be a resource of the binding's organization, in the binding's project if `project` is set, of a kind that can be listed. Never set together with `serviceAccount`, nor on a pending binding. A resource deleted after the binding was created stays listed, and the binding covers a resource created later under the same name. The one field UpdateRoleBinding changes.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"role\":{\"description\":\"The full name of the role granted, `//iam.origincloudapis.eu/roles/{role}`.\",\"type\":\"string\"},\"serviceAccount\":{\"description\":\"The full name of the service account the binding is limited to, one of the organization's active accounts: `//iam.origincloudapis.eu/organizations/{organization}/serviceAccounts/{service_account}`. Such a binding grants its role on that account alone, and nothing on the organization or its projects. Only a role whose every permission acts on one service account can be bound so: `roles/iam.service-account-token-creator`, which lets the member get an access token for that account and no other. Empty for a binding on the whole organization or a project; never set together with `project`. The binding is removed when the account is deleted.\",\"type\":\"string\"}},\"required\":[\"member\",\"role\"],\"type\":\"object\"}},\"required\":[\"parent\",\"roleBinding\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"parent\":{\"description\":\"The organization to create the binding in, `organizations/{organization}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day returns the binding the first request created, as it is now, instead of being refused as a conflict.\",\"type\":\"string\"},\"roleBinding\":{\"additionalProperties\":false,\"description\":\"The binding to create: its member and role, and optionally its project or its service account.\",\"properties\":{\"member\":{\"description\":\"The full name of who holds the role: a user, `//iam.origincloudapis.eu/users/{user}`, one of the organization's service accounts, `//iam.origincloudapis.eu/organizations/{organization}/serviceAccounts/{service_account}`, or a platform service agent, `//iam.origincloudapis.eu/serviceAgents/{service_agent}`. A pending binding's member is `user:{email}`, the address it was granted to, as typed, until it becomes active. On create, `user:{email}` names a user by email address: see CreateRoleBinding.\",\"type\":\"string\"},\"project\":{\"description\":\"The full name of the project the binding is limited to, one of the organization's: `//resourcemanager.origincloudapis.eu/projects/{project}`. Empty for a binding on the whole organization, which covers every project in it, and for a binding on one service account.\",\"type\":\"string\"},\"resources\":{\"description\":\"The full names of the resources the binding is limited to within its organization or project, such as `//secretmanager.origincloudapis.eu/projects/{project}/regions/{region}/secrets/{secret}`, in name order; at most 100. The binding grants its role on these resources alone, and nothing on the rest of its scope or on the organization or the project itself. Empty for a binding on its whole scope. Each entry must be a resource of the binding's organization, in the binding's project if `project` is set, of a kind that can be listed. Never set together with `serviceAccount`, nor on a pending binding. A resource deleted after the binding was created stays listed, and the binding covers a resource created later under the same name. The one field UpdateRoleBinding changes.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"role\":{\"description\":\"The full name of the role granted: a built-in role, `//iam.origincloudapis.eu/roles/{role}`, or a custom role of the organization, `//iam.origincloudapis.eu/organizations/{organization}/roles/{role}`, or of one of its projects, `//iam.origincloudapis.eu/projects/{project}/roles/{role}`. An organization's role binds anywhere in it, a project's only in that project.\",\"type\":\"string\"},\"serviceAccount\":{\"description\":\"The full name of the service account the binding is limited to, one of the organization's active accounts: `//iam.origincloudapis.eu/organizations/{organization}/serviceAccounts/{service_account}`. Such a binding grants its role on that account alone, and nothing on the organization or its projects. Only a role whose every permission acts on one service account can be bound so: `roles/iam.service-account-token-creator`, which lets the member get an access token for that account and no other. Empty for a binding on the whole organization or a project; never set together with `project`. The binding is removed when the account is deleted.\",\"type\":\"string\"}},\"required\":[\"member\",\"role\"],\"type\":\"object\"}},\"required\":[\"parent\",\"roleBinding\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
             idempotent: true,
@@ -247,6 +287,10 @@ pub(crate) async fn call(
             "iam_test_iam_permissions" => test_iam_permissions(client, arguments).await,
             "iam_get_role" => get_role(client, arguments).await,
             "iam_list_roles" => list_roles(client, arguments).await,
+            "iam_create_role" => create_role(client, arguments).await,
+            "iam_update_role" => update_role(client, arguments).await,
+            "iam_delete_role" => delete_role(client, arguments).await,
+            "iam_undelete_role" => undelete_role(client, arguments).await,
             "iam_get_role_binding" => get_role_binding(client, arguments).await,
             "iam_list_role_bindings" => list_role_bindings(client, arguments).await,
             "iam_create_role_binding" => create_role_binding(client, arguments).await,
@@ -401,6 +445,46 @@ async fn list_roles(
     let request: ::origincloud_iam::v1beta1::ListRolesRequest = request(arguments)?;
     let response = ::origincloud_iam::v1beta1::RoleClient::new(client)
         .list_roles(request)
+        .await?;
+    reply(&response)
+}
+async fn create_role(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_iam::v1beta1::CreateRoleRequest = request(arguments)?;
+    let response = ::origincloud_iam::v1beta1::RoleClient::new(client)
+        .create_role(request)
+        .await?;
+    reply(&response)
+}
+async fn update_role(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_iam::v1beta1::UpdateRoleRequest = request(arguments)?;
+    let response = ::origincloud_iam::v1beta1::RoleClient::new(client)
+        .update_role(request)
+        .await?;
+    reply(&response)
+}
+async fn delete_role(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_iam::v1beta1::DeleteRoleRequest = request(arguments)?;
+    let response = ::origincloud_iam::v1beta1::RoleClient::new(client)
+        .delete_role(request)
+        .await?;
+    reply(&response)
+}
+async fn undelete_role(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_iam::v1beta1::UndeleteRoleRequest = request(arguments)?;
+    let response = ::origincloud_iam::v1beta1::RoleClient::new(client)
+        .undelete_role(request)
         .await?;
     reply(&response)
 }
