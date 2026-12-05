@@ -43,10 +43,10 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "kms_delete_grant",
         title: "Delete grant",
         description: "Ends a grant before it expires: from then on it opens nothing. Needs `kms.grant.delete` on the project.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The grant to end.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The grant to end.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day is answered as the first request was, instead of retiring the grant again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
-            idempotent: false,
+            idempotent: true,
         },
     },
     ToolDef {

@@ -43,10 +43,10 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "billing_delete_billing_account",
         title: "Delete billing account",
         description: "Deletes a billing account. Refused as a `CONFLICT` for the organization's default billing account, while a project is linked to the account (link it to another account first), and while the account has a spend limit (remove it first). Needs `admin.billing_account.delete` on the organization.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The billing account to delete.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The billing account to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id succeeds as the first request did and deletes nothing again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
-            idempotent: false,
+            idempotent: true,
         },
     },
     ToolDef {

@@ -43,10 +43,10 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "resourcemanager_delete_organization",
         title: "Delete organization",
         description: "Deletes an organization. Refused as a `CONFLICT` while it still has a project, or a service account that isn't deleted, which the error names: delete them first. Nothing is deleted then. Its quota, its pending invitations and every role granted in it go with it. Its billing accounts stay, with their spend limits, so the last period can still be invoiced.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The organization to delete.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The organization to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id succeeds as the first request did and deletes nothing again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
-            idempotent: false,
+            idempotent: true,
         },
     },
     ToolDef {
@@ -94,10 +94,10 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "resourcemanager_delete_project",
         title: "Delete project",
         description: "Deletes a project. Refused as a `CONFLICT` while the project still has a resource you can delete yourself: an instance that isn't terminated, an image, a key pair, a volume or snapshot that isn't deleted, a NAT gateway, a floating IP, a VPC, or a resolver policy other than its default one. The refusal names every kind left, in the order to delete them. Nothing you can delete yourself is deleted on your behalf. The project's default resolver policy, its quota and every role granted on it go with it; roles granted on the organization stay.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The project to delete.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The project to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id succeeds as the first request did and deletes nothing again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
-            idempotent: false,
+            idempotent: true,
         },
     },
     ToolDef {
