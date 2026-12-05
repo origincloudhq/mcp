@@ -47,10 +47,10 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "iam_delete_federated_credential",
         title: "Delete federated credential",
         description: "Deletes a federated credential: no token is exchanged for it from then on, and an access token already exchanged for it is refused on its next request. It stays readable as `DELETED`. Deleting a deleted one succeeds. Needs `iam.service_account.revoke` on the organization.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The federated credential to delete.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The federated credential to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day succeeds as the first did, without deleting again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
-            idempotent: false,
+            idempotent: true,
         },
     },
     ToolDef {
@@ -115,10 +115,10 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "iam_delete_role",
         title: "Delete role",
         description: "Deletes a custom role: it becomes `DELETED` at once, with a `purgeTime` 7 days later. Until then UndeleteRole restores it, its id can't be used again, and it still counts against its parent's 300. After it, the role is gone. Deleting a deleted role succeeds and changes nothing. A predefined role is refused with `CONFLICT`. Needs `iam.role.delete` on the role's parent.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The custom role to delete.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The custom role to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day returns the role as it is now, without deleting it again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
-            idempotent: false,
+            idempotent: true,
         },
     },
     ToolDef {
@@ -203,10 +203,10 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "iam_delete_service_account",
         title: "Delete service account",
         description: "Deletes a service account for good: its credential is refused from then on, an access token it already holds is refused on its next request, and every role binding it holds, in any organization, is removed. It stays readable as `DELETED`. Deleting a deleted service account succeeds. Needs `iam.service_account.revoke` on the organization.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The service account to delete.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The service account to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day succeeds as the first did, without deleting again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
-            idempotent: false,
+            idempotent: true,
         },
     },
     ToolDef {
@@ -227,10 +227,10 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "iam_delete_service_account_key",
         title: "Delete service account key",
         description: "Deletes a service account key: no assertion signed with it is exchanged from then on. It stays readable as `DELETED`. Deleting a deleted one succeeds. Needs `iam.service_account_key.delete` on the organization.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The key to delete.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The key to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day succeeds as the first did, without deleting again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
-            idempotent: false,
+            idempotent: true,
         },
     },
     ToolDef {
