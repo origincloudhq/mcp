@@ -115,10 +115,10 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "compute_delete_image",
         title: "Delete image",
         description: "Deletes an image. Instances launched from it are unaffected.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The image to delete.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The image to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id deletes nothing again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
-            idempotent: false,
+            idempotent: true,
         },
     },
     ToolDef {
@@ -250,10 +250,10 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "compute_delete_key_pair",
         title: "Delete key pair",
         description: "Deletes a key pair. Instances launched with it keep the key installed.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The key pair to delete.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The key pair to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id deletes nothing again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
-            idempotent: false,
+            idempotent: true,
         },
     },
     ToolDef {
@@ -294,10 +294,10 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "compute_delete_launch_template",
         title: "Delete launch template",
         description: "Deletes a launch template and every version of it. Instances launched from it keep running.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The launch template to delete.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The launch template to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id deletes nothing again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
-            idempotent: false,
+            idempotent: true,
         },
     },
     ToolDef {
@@ -321,10 +321,10 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "compute_delete_launch_template_version",
         title: "Delete launch template version",
         description: "Deletes one version of a launch template, named `{launch_template}@{version}`. The default version can't be deleted: set another default first. A deleted version's number is never given to another version.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The version to delete, `projects/{project}/launchTemplates/{launch_template}@{version}` with the version's number.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The version to delete, `projects/{project}/launchTemplates/{launch_template}@{version}` with the version's number.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id deletes nothing again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
-            idempotent: false,
+            idempotent: true,
         },
     },
     ToolDef {
