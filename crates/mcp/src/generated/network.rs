@@ -557,15 +557,15 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "network_list_routes",
         title: "List routes",
-        description: "Lists a route table's routes, oldest first. Its local routes aren't listed: they are the table's `localRoutes`.",
+        description: "Lists a route table's routes, oldest first, then the routes of the gateway endpoints attached to it. Its local routes aren't listed: they are the table's `localRoutes`.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most routes to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The route table whose routes to list, `projects/{project}/regions/{region}/routeTables/{route_table}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
     ToolDef {
         name: "network_create_route",
         title: "Create route",
-        description: "Adds a route to a route table. Refused with `FAILED_PRECONDITION` when the table has a route to the same destination. The operation is done once the change is recorded; the network applies it within seconds.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"parent\":{\"description\":\"The route table to add the route to, `projects/{project}/regions/{region}/routeTables/{route_table}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of adding the route again.\",\"type\":\"string\"},\"route\":{\"additionalProperties\":false,\"description\":\"The route to add: its destination and its gateway.\",\"oneOf\":[{\"required\":[\"internetGateway\"]},{\"required\":[\"natGateway\"]},{\"required\":[\"vpnGateway\"]}],\"properties\":{\"destination\":{\"description\":\"The destination, a CIDR block. Which ones a route takes depends on its target: to an internet gateway, the IPv4 default route, written with an all-zero address and prefix length 0, or the IPv6 one, `::/0`; to a NAT gateway, the IPv4 default route only; to a VPN gateway, any IPv4 block but the default that doesn't overlap the VPC's own IPv4 range. Any other is refused with `INVALID_ARGUMENT`.\",\"type\":\"string\"},\"internetGateway\":{\"description\":\"The full name of the internet gateway of the table's VPC to send the traffic to.\\n\\nGive either this or `natGateway` or `vpnGateway`: exactly one of them.\",\"type\":\"string\"},\"natGateway\":{\"description\":\"The full name of the NAT gateway in the table's VPC to send the traffic to, for the IPv4 default route only: a NAT gateway translates IPv4 only. Named in the gateway's own zone; a name with another zone is refused with `INVALID_ARGUMENT`.\\n\\nGive either this or `internetGateway` or `vpnGateway`: exactly one of them.\",\"type\":\"string\"},\"vpnGateway\":{\"description\":\"The full name of the VPN gateway of the table's VPC to send the traffic to, for an IPv4 block that isn't the default and doesn't overlap the VPC's own IPv4 range: the network behind the gateway's tunnels. IPv6 destinations aren't taken yet. Named in the gateway's own zone; a name with another zone is refused with `INVALID_ARGUMENT`.\\n\\nGive either this or `internetGateway` or `natGateway`: exactly one of them.\",\"type\":\"string\"}},\"required\":[\"destination\"],\"type\":\"object\"}},\"required\":[\"parent\",\"route\"],\"type\":\"object\"}",
+        description: "Adds a route to a route table. Refused with `FAILED_PRECONDITION` when the table has a route to the same destination, and with `INVALID_ARGUMENT` for a route to a gateway endpoint or to exactly a gateway endpoint service's address `/32`. The operation is done once the change is recorded; the network applies it within seconds.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"parent\":{\"description\":\"The route table to add the route to, `projects/{project}/regions/{region}/routeTables/{route_table}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of adding the route again.\",\"type\":\"string\"},\"route\":{\"additionalProperties\":false,\"description\":\"The route to add: its destination and its gateway.\",\"oneOf\":[{\"required\":[\"internetGateway\"]},{\"required\":[\"natGateway\"]},{\"required\":[\"vpnGateway\"]}],\"properties\":{\"destination\":{\"description\":\"The destination, a CIDR block. Which ones a route takes depends on its target: to an internet gateway, the IPv4 default route, written with an all-zero address and prefix length 0, or the IPv6 one, `::/0`; to a NAT gateway, the IPv4 default route only; to a VPN gateway, any IPv4 block but the default that doesn't overlap the VPC's own IPv4 range. Any other is refused with `INVALID_ARGUMENT`, and so is exactly the `/32` of a gateway endpoint service's address, which only the endpoint's own route takes. A wider block holding that address is taken, and loses to the endpoint's route as the shorter prefix.\",\"type\":\"string\"},\"internetGateway\":{\"description\":\"The full name of the internet gateway of the table's VPC to send the traffic to.\\n\\nGive either this or `natGateway` or `vpnGateway`: exactly one of them.\",\"type\":\"string\"},\"natGateway\":{\"description\":\"The full name of the NAT gateway in the table's VPC to send the traffic to, for the IPv4 default route only: a NAT gateway translates IPv4 only. Named in the gateway's own zone; a name with another zone is refused with `INVALID_ARGUMENT`.\\n\\nGive either this or `internetGateway` or `vpnGateway`: exactly one of them.\",\"type\":\"string\"},\"vpnGateway\":{\"description\":\"The full name of the VPN gateway of the table's VPC to send the traffic to, for an IPv4 block that isn't the default and doesn't overlap the VPC's own IPv4 range: the network behind the gateway's tunnels. IPv6 destinations aren't taken yet. Named in the gateway's own zone; a name with another zone is refused with `INVALID_ARGUMENT`.\\n\\nGive either this or `internetGateway` or `natGateway`: exactly one of them.\",\"type\":\"string\"}},\"required\":[\"destination\"],\"type\":\"object\"}},\"required\":[\"parent\",\"route\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
             idempotent: true,
@@ -574,7 +574,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "network_delete_route",
         title: "Delete route",
-        description: "Removes a route from its route table. The operation is done once the change is recorded; the network applies it within seconds.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        description: "Removes a route from its route table. A gateway endpoint's route is refused with `FAILED_PRECONDITION` naming the endpoint: it goes when the table is detached from the endpoint, or the endpoint is deleted. The operation is done once the change is recorded; the network applies it within seconds.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The route to remove.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
@@ -948,6 +948,50 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         },
     },
     ToolDef {
+        name: "network_get_vpc_endpoint",
+        title: "Get vpc endpoint",
+        description: "Returns a gateway endpoint.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The endpoint to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_list_vpc_endpoints",
+        title: "List vpc endpoints",
+        description: "Lists the gateway endpoints in a region, oldest first.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most endpoints to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The region whose endpoints to list, `projects/{project}/regions/{region}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_create_vpc_endpoint",
+        title: "Create vpc endpoint",
+        description: "Creates a gateway endpoint in a VPC for a service. A VPC has at most one endpoint per service: a second is refused with `FAILED_PRECONDITION`. Refused with `INVALID_ARGUMENT` for a service that isn't offered and for a route table of another VPC, and with `FAILED_PRECONDITION` while the region doesn't serve the service yet. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"parent\":{\"description\":\"The region to create the endpoint in, `projects/{project}/regions/{region}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of creating a second endpoint.\",\"type\":\"string\"},\"vpcEndpoint\":{\"additionalProperties\":false,\"description\":\"The endpoint to create: its VPC and service, and optionally its route tables and tags.\",\"properties\":{\"routeTables\":{\"description\":\"The full names of the route tables the endpoint is attached to, each a route table of the endpoint's VPC. Empty: attached to none.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"service\":{\"description\":\"The full name of the service the endpoint reaches. Only `//network.origincloudapis.eu/endpointServices/objectstorage`, the region's object storage, is offered.\",\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"},\"vpc\":{\"description\":\"The full name of the VPC the endpoint serves, of the same project and region.\",\"type\":\"string\"}},\"required\":[\"vpc\",\"service\"],\"type\":\"object\"}},\"required\":[\"parent\",\"vpcEndpoint\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_update_vpc_endpoint",
+        title: "Update vpc endpoint",
+        description: "Changes a gateway endpoint's route tables and tags. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of changing the endpoint again.\",\"type\":\"string\"},\"updateMask\":{\"description\":\"The fields to change: `routeTables`, `tags`, or `*` for both.\\n\\nField names in camel case, separated by commas, such as `sizeGib,tags`.\",\"type\":\"string\"},\"vpcEndpoint\":{\"additionalProperties\":false,\"description\":\"The endpoint, by its name, with the fields to change.\",\"properties\":{\"name\":{\"description\":\"The endpoint's resource name.\",\"type\":\"string\"},\"routeTables\":{\"description\":\"The full names of the route tables the endpoint is attached to, each a route table of the endpoint's VPC. Empty: attached to none.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"}},\"required\":[\"name\"],\"type\":\"object\"}},\"required\":[\"vpcEndpoint\",\"updateMask\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_delete_vpc_endpoint",
+        title: "Delete vpc endpoint",
+        description: "Deletes a gateway endpoint, detaching it from its route tables. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The endpoint to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: true,
+            idempotent: true,
+        },
+    },
+    ToolDef {
         name: "network_get_vpn_connection",
         title: "Get vpn connection",
         description: "Returns a VPN connection.",
@@ -1280,6 +1324,11 @@ pub(crate) async fn call(
             "network_create_vpc" => create_vpc(client, arguments).await,
             "network_update_vpc" => update_vpc(client, arguments).await,
             "network_delete_vpc" => delete_vpc(client, arguments).await,
+            "network_get_vpc_endpoint" => get_vpc_endpoint(client, arguments).await,
+            "network_list_vpc_endpoints" => list_vpc_endpoints(client, arguments).await,
+            "network_create_vpc_endpoint" => create_vpc_endpoint(client, arguments).await,
+            "network_update_vpc_endpoint" => update_vpc_endpoint(client, arguments).await,
+            "network_delete_vpc_endpoint" => delete_vpc_endpoint(client, arguments).await,
             "network_get_vpn_connection" => get_vpn_connection(client, arguments).await,
             "network_list_vpn_connections" => {
                 list_vpn_connections(client, arguments).await
@@ -2602,6 +2651,66 @@ async fn delete_vpc(
     let request: ::origincloud_network::v1beta1::DeleteVpcRequest = request(arguments)?;
     let response = ::origincloud_network::v1beta1::VpcClient::new(client)
         .delete_vpc(request)
+        .await?;
+    finish(response).await
+}
+async fn get_vpc_endpoint(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::GetVpcEndpointRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::VpcEndpointClient::new(client)
+        .get_vpc_endpoint(request)
+        .await?;
+    reply(&response)
+}
+async fn list_vpc_endpoints(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::ListVpcEndpointsRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::VpcEndpointClient::new(client)
+        .list_vpc_endpoints(request)
+        .await?;
+    reply(&response)
+}
+async fn create_vpc_endpoint(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::CreateVpcEndpointRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::VpcEndpointClient::new(client)
+        .create_vpc_endpoint(request)
+        .await?;
+    finish(response).await
+}
+async fn update_vpc_endpoint(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::UpdateVpcEndpointRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::VpcEndpointClient::new(client)
+        .update_vpc_endpoint(request)
+        .await?;
+    finish(response).await
+}
+async fn delete_vpc_endpoint(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::DeleteVpcEndpointRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::VpcEndpointClient::new(client)
+        .delete_vpc_endpoint(request)
         .await?;
     finish(response).await
 }
