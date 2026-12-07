@@ -54,6 +54,50 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         },
     },
     ToolDef {
+        name: "iam_get_hmac_key",
+        title: "Get hmac key",
+        description: "Returns an HMAC key, deleted or not; never its secret. Needs `iam.hmac_key.get` on the organization.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The key to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "iam_list_hmac_keys",
+        title: "List hmac keys",
+        description: "Lists a service account's HMAC keys, oldest first; never a secret. Deleted ones are listed only when `showDeleted` is set. Needs `iam.hmac_key.list` on the organization.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most keys to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The service account whose keys to list, `organizations/{organization}/serviceAccounts/{service_account}`.\",\"type\":\"string\"},\"showDeleted\":{\"description\":\"Whether deleted keys are listed too.\",\"type\":\"boolean\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "iam_create_hmac_key",
+        title: "Create hmac key",
+        description: "Creates an HMAC key for an active `EXTERNAL` service account and returns its secret in `secret`, in this response only: store it now. Whoever holds the secret signs S3 requests as the service account, so creating a key needs `iam.hmac_key.create` and `iam.service_account.act_as` on the organization. A service account has at most 10 keys that aren't deleted; an 11th is refused with `CONFLICT`. A `WORKLOAD` service account never has a key: it is refused with `INVALID_ARGUMENT`.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"hmacKey\":{\"additionalProperties\":false,\"description\":\"The key to create. Every field of it is the platform's: send it empty, `{}`.\",\"properties\":{},\"type\":\"object\"},\"parent\":{\"description\":\"The `EXTERNAL` service account to create the key for, `organizations/{organization}/serviceAccounts/{service_account}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day creates nothing and is refused with `CONFLICT`: the secret went to the first request only. The error's `ErrorInfo` metadata names the key under `hmacKey`; rotate it to get a secret you have, or delete it. The same `requestId` with a different request is refused with `CONFLICT` without that metadata.\",\"type\":\"string\"}},\"required\":[\"parent\",\"hmacKey\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "iam_rotate_hmac_key",
+        title: "Rotate hmac key",
+        description: "Replaces an active HMAC key with a new one: issues a key for the same service account, with a new name, a new access key id and a new secret, and deletes the old key at once, as DeleteHmacKey does. Returns the new key, whose `rotatedFrom` names the old one, with its secret in `secret`, in this response only: store it now. Since the old key is deleted in the same step, rotating never exceeds the limit of 10 keys. Rotating a deleted key is refused with `CONFLICT`. Needs `iam.hmac_key.rotate` and `iam.service_account.act_as` on the organization.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The key to replace.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day rotates nothing and is refused with `CONFLICT`: the new secret went to the first request only. The error's `ErrorInfo` metadata names the new key under `hmacKey`; rotate that one, with another `requestId`, to get a secret you have. The same `requestId` with a different request is refused with `CONFLICT` without that metadata.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "iam_delete_hmac_key",
+        title: "Delete hmac key",
+        description: "Deletes an HMAC key, which revokes it: S3 requests signed with it are refused from then on. A request the S3 endpoint is already serving finishes. The key stays readable as `DELETED`, and its access key id is never given to another key. Deleting a deleted key succeeds. Needs `iam.hmac_key.delete` on the organization.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The key to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day succeeds as the first did, without deleting again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: true,
+            idempotent: true,
+        },
+    },
+    ToolDef {
         name: "iam_get_permission",
         title: "Get permission",
         description: "Returns a permission.",
@@ -282,6 +326,11 @@ pub(crate) async fn call(
             "iam_delete_federated_credential" => {
                 delete_federated_credential(client, arguments).await
             }
+            "iam_get_hmac_key" => get_hmac_key(client, arguments).await,
+            "iam_list_hmac_keys" => list_hmac_keys(client, arguments).await,
+            "iam_create_hmac_key" => create_hmac_key(client, arguments).await,
+            "iam_rotate_hmac_key" => rotate_hmac_key(client, arguments).await,
+            "iam_delete_hmac_key" => delete_hmac_key(client, arguments).await,
             "iam_get_permission" => get_permission(client, arguments).await,
             "iam_list_permissions" => list_permissions(client, arguments).await,
             "iam_test_iam_permissions" => test_iam_permissions(client, arguments).await,
@@ -391,6 +440,56 @@ async fn delete_federated_credential(
     )?;
     let response = ::origincloud_iam::v1beta1::FederatedCredentialClient::new(client)
         .delete_federated_credential(request)
+        .await?;
+    reply(&response)
+}
+async fn get_hmac_key(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_iam::v1beta1::GetHmacKeyRequest = request(arguments)?;
+    let response = ::origincloud_iam::v1beta1::HmacKeyClient::new(client)
+        .get_hmac_key(request)
+        .await?;
+    reply(&response)
+}
+async fn list_hmac_keys(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_iam::v1beta1::ListHmacKeysRequest = request(arguments)?;
+    let response = ::origincloud_iam::v1beta1::HmacKeyClient::new(client)
+        .list_hmac_keys(request)
+        .await?;
+    reply(&response)
+}
+async fn create_hmac_key(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_iam::v1beta1::CreateHmacKeyRequest = request(arguments)?;
+    let response = ::origincloud_iam::v1beta1::HmacKeyClient::new(client)
+        .create_hmac_key(request)
+        .await?;
+    reply(&response)
+}
+async fn rotate_hmac_key(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_iam::v1beta1::RotateHmacKeyRequest = request(arguments)?;
+    let response = ::origincloud_iam::v1beta1::HmacKeyClient::new(client)
+        .rotate_hmac_key(request)
+        .await?;
+    reply(&response)
+}
+async fn delete_hmac_key(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_iam::v1beta1::DeleteHmacKeyRequest = request(arguments)?;
+    let response = ::origincloud_iam::v1beta1::HmacKeyClient::new(client)
+        .delete_hmac_key(request)
         .await?;
     reply(&response)
 }
