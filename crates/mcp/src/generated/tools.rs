@@ -30,6 +30,10 @@ pub(crate) mod location {
 pub(crate) mod network {
     include!("network.rs");
 }
+/// The tools of `objectstorage`.
+pub(crate) mod objectstorage {
+    include!("objectstorage.rs");
+}
 /// The tools of `observability`.
 pub(crate) mod observability {
     include!("observability.rs");
@@ -81,6 +85,10 @@ pub(crate) static TOOLSETS: &[Toolset] = &[
         tools: network::TOOLS,
     },
     Toolset {
+        name: "objectstorage",
+        tools: objectstorage::TOOLS,
+    },
+    Toolset {
         name: "observability",
         tools: observability::TOOLS,
     },
@@ -116,6 +124,7 @@ pub(crate) async fn call(
         "kms" => kms::call(client, name, arguments).await,
         "location" => location::call(client, name, arguments).await,
         "network" => network::call(client, name, arguments).await,
+        "objectstorage" => objectstorage::call(client, name, arguments).await,
         "observability" => observability::call(client, name, arguments).await,
         "pvs" => pvs::call(client, name, arguments).await,
         "resourcemanager" => resourcemanager::call(client, name, arguments).await,

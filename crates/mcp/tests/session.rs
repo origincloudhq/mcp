@@ -352,6 +352,21 @@ async fn reading_a_secrets_plaintext_is_behind_the_review_gate() {
 }
 
 #[tokio::test]
+async fn object_storages_bucket_tools_are_offered() {
+    let api = Api::start(pvs).await;
+    let tools = api.connect(Options::default()).await.tools().await;
+    for name in [
+        "objectstorage_get_bucket",
+        "objectstorage_list_buckets",
+        "objectstorage_create_bucket",
+        "objectstorage_delete_bucket",
+        "objectstorage_set_bucket_hmac_key_access",
+    ] {
+        assert!(tools.iter().any(|t| t.name == name), "{name} is missing");
+    }
+}
+
+#[tokio::test]
 async fn toolsets_select_what_is_exposed() {
     let api = Api::start(pvs).await;
     let agent = api
@@ -456,7 +471,7 @@ async fn a_full_name_is_taken_wherever_a_name_is() {
             "observability_query_time_series",
             json!({
                 "parent": "//resourcemanager.origincloudapis.eu/projects/p",
-                "resource": "projects/p/zones/z/instances/i-1",
+                "resources": ["projects/p/zones/z/instances/i-1"],
                 "metrics": ["oc_compute_instance_cpu_seconds_total"],
                 "startTime": "2026-11-04T09:00:00Z",
                 "endTime": "2026-11-04T10:00:00Z",
@@ -489,7 +504,7 @@ async fn a_full_name_is_taken_wherever_a_name_is() {
             "observability_query_time_series",
             json!({
                 "parent": "//pvs.origincloudapis.eu/projects/p",
-                "resource": "projects/p/zones/z/instances/i-1",
+                "resources": ["projects/p/zones/z/instances/i-1"],
                 "metrics": ["oc_compute_instance_cpu_seconds_total"],
                 "startTime": "2026-11-04T09:00:00Z",
                 "endTime": "2026-11-04T10:00:00Z",
