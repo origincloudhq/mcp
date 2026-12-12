@@ -13,21 +13,21 @@ homepage = "https://origincloud.eu"
 # API_REVISION: the generated tools use its request and response types, so
 # the two must come from the same API definitions. scripts/update.sh moves
 # both together, and scripts/generate.sh --check fails when they differ.
-origincloud-core = { git = "https://github.com/origincloudhq/sdk-rust", rev = "0c26094df051e9966ede4b3b791e3c0fea17c602" }
-origincloud-pvs = { git = "https://github.com/origincloudhq/sdk-rust", rev = "0c26094df051e9966ede4b3b791e3c0fea17c602" }
-origincloud-location = { git = "https://github.com/origincloudhq/sdk-rust", rev = "0c26094df051e9966ede4b3b791e3c0fea17c602" }
-origincloud-compute = { git = "https://github.com/origincloudhq/sdk-rust", rev = "0c26094df051e9966ede4b3b791e3c0fea17c602" }
-origincloud-network = { git = "https://github.com/origincloudhq/sdk-rust", rev = "0c26094df051e9966ede4b3b791e3c0fea17c602" }
-origincloud-resourcemanager = { git = "https://github.com/origincloudhq/sdk-rust", rev = "0c26094df051e9966ede4b3b791e3c0fea17c602" }
-origincloud-iam = { git = "https://github.com/origincloudhq/sdk-rust", rev = "0c26094df051e9966ede4b3b791e3c0fea17c602" }
-origincloud-billing = { git = "https://github.com/origincloudhq/sdk-rust", rev = "0c26094df051e9966ede4b3b791e3c0fea17c602" }
-origincloud-support = { git = "https://github.com/origincloudhq/sdk-rust", rev = "0c26094df051e9966ede4b3b791e3c0fea17c602" }
-origincloud-observability = { git = "https://github.com/origincloudhq/sdk-rust", rev = "0c26094df051e9966ede4b3b791e3c0fea17c602" }
-origincloud-dns = { git = "https://github.com/origincloudhq/sdk-rust", rev = "0c26094df051e9966ede4b3b791e3c0fea17c602" }
-origincloud-kms = { git = "https://github.com/origincloudhq/sdk-rust", rev = "0c26094df051e9966ede4b3b791e3c0fea17c602" }
-origincloud-secretmanager = { git = "https://github.com/origincloudhq/sdk-rust", rev = "0c26094df051e9966ede4b3b791e3c0fea17c602" }
-origincloud-objectstorage = { git = "https://github.com/origincloudhq/sdk-rust", rev = "0c26094df051e9966ede4b3b791e3c0fea17c602" }
-fake-server = { git = "https://github.com/origincloudhq/sdk-rust", rev = "0c26094df051e9966ede4b3b791e3c0fea17c602" }
+origincloud-core = { git = "https://github.com/origincloudhq/sdk-rust", rev = "a26e132b308ded17935091a991bd02a9b454a156" }
+origincloud-pvs = { git = "https://github.com/origincloudhq/sdk-rust", rev = "a26e132b308ded17935091a991bd02a9b454a156" }
+origincloud-location = { git = "https://github.com/origincloudhq/sdk-rust", rev = "a26e132b308ded17935091a991bd02a9b454a156" }
+origincloud-compute = { git = "https://github.com/origincloudhq/sdk-rust", rev = "a26e132b308ded17935091a991bd02a9b454a156" }
+origincloud-network = { git = "https://github.com/origincloudhq/sdk-rust", rev = "a26e132b308ded17935091a991bd02a9b454a156" }
+origincloud-resourcemanager = { git = "https://github.com/origincloudhq/sdk-rust", rev = "a26e132b308ded17935091a991bd02a9b454a156" }
+origincloud-iam = { git = "https://github.com/origincloudhq/sdk-rust", rev = "a26e132b308ded17935091a991bd02a9b454a156" }
+origincloud-billing = { git = "https://github.com/origincloudhq/sdk-rust", rev = "a26e132b308ded17935091a991bd02a9b454a156" }
+origincloud-support = { git = "https://github.com/origincloudhq/sdk-rust", rev = "a26e132b308ded17935091a991bd02a9b454a156" }
+origincloud-observability = { git = "https://github.com/origincloudhq/sdk-rust", rev = "a26e132b308ded17935091a991bd02a9b454a156" }
+origincloud-dns = { git = "https://github.com/origincloudhq/sdk-rust", rev = "a26e132b308ded17935091a991bd02a9b454a156" }
+origincloud-kms = { git = "https://github.com/origincloudhq/sdk-rust", rev = "a26e132b308ded17935091a991bd02a9b454a156" }
+origincloud-secretmanager = { git = "https://github.com/origincloudhq/sdk-rust", rev = "a26e132b308ded17935091a991bd02a9b454a156" }
+origincloud-objectstorage = { git = "https://github.com/origincloudhq/sdk-rust", rev = "a26e132b308ded17935091a991bd02a9b454a156" }
+fake-server = { git = "https://github.com/origincloudhq/sdk-rust", rev = "a26e132b308ded17935091a991bd02a9b454a156" }
 
 anyhow = "1"
 base64 = "0.22"
