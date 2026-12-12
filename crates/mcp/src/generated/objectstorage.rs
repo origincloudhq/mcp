@@ -49,6 +49,16 @@ pub(crate) static TOOLS: &[ToolDef] = &[
             idempotent: true,
         },
     },
+    ToolDef {
+        name: "objectstorage_set_bucket_public_access",
+        title: "Set bucket public access",
+        description: "Switches whether anyone may read a bucket's objects without a credential, and returns the bucket. A new bucket starts `PRIVATE`. Setting the value the bucket already has succeeds and changes nothing. A bucket that doesn't exist, or was deleted, is refused with `NOT_FOUND`. A bucket the platform blocked for abuse (`blocked`) can be made `PRIVATE`, but not `PUBLIC_READ`: refused with `FAILED_PRECONDITION`. Needs `objectstorage.bucket.set_public_access` on the bucket, a permission of its own: whoever may create, delete or write to a bucket can't publish it without it.\n\n`PUBLIC_READ` opens `GetObject` and `HeadObject` to anonymous requests, never the bucket's listing and never a write. Anything stored in the bucket is then readable by anyone who knows or guesses its key.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The bucket to switch.\",\"type\":\"string\"},\"publicAccess\":{\"description\":\"`PUBLIC_READ` to let anyone read the bucket's objects without a credential, `PRIVATE` to require one again. `PUBLIC_ACCESS_UNSPECIFIED` is refused with `BAD_REQUEST`.\",\"enum\":[\"PRIVATE\",\"PUBLIC_READ\"],\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the bucket as the first request left it instead of switching it again.\",\"type\":\"string\"}},\"required\":[\"name\",\"publicAccess\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
 ];
 /// Calls the tool `name` with `arguments`; `None` when it isn't one of these.
 pub(crate) async fn call(
@@ -64,6 +74,9 @@ pub(crate) async fn call(
             "objectstorage_delete_bucket" => delete_bucket(client, arguments).await,
             "objectstorage_set_bucket_hmac_key_access" => {
                 set_bucket_hmac_key_access(client, arguments).await
+            }
+            "objectstorage_set_bucket_public_access" => {
+                set_bucket_public_access(client, arguments).await
             }
             _ => return None,
         },
@@ -126,6 +139,18 @@ async fn set_bucket_hmac_key_access(
     )?;
     let response = ::origincloud_objectstorage::v1beta1::ObjectStorageClient::new(client)
         .set_bucket_hmac_key_access(request)
+        .await?;
+    reply(&response)
+}
+async fn set_bucket_public_access(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_objectstorage::v1beta1::SetBucketPublicAccessRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_objectstorage::v1beta1::ObjectStorageClient::new(client)
+        .set_bucket_public_access(request)
         .await?;
     reply(&response)
 }
