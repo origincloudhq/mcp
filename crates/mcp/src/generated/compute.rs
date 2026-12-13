@@ -328,6 +328,50 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         },
     },
     ToolDef {
+        name: "compute_get_placement_group",
+        title: "Get placement group",
+        description: "Returns a placement group.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The placement group to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "compute_list_placement_groups",
+        title: "List placement groups",
+        description: "Lists a project's placement groups in a zone, oldest first.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most placement groups to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The project and zone whose placement groups to list, `projects/{project}/zones/{zone}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "compute_create_placement_group",
+        title: "Create placement group",
+        description: "Creates a placement group. Its strategy is fixed once it is created.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"parent\":{\"description\":\"The project and zone to create the placement group in, `projects/{project}/zones/{zone}`.\",\"type\":\"string\"},\"placementGroup\":{\"additionalProperties\":false,\"description\":\"The placement group to create: its strategy, and optionally its tags.\",\"properties\":{\"etag\":{\"description\":\"The placement group's version, which changes whenever its tags do. Given to UpdatePlacementGroup, the update is refused with `CONFLICT` unless the group is still this version: read it again and retry with the current one. Left empty, the update applies to whatever version the group has.\",\"type\":\"string\"},\"strategy\":{\"description\":\"How the scheduler places the group's instances. Required on create and fixed afterwards.\",\"enum\":[\"SPREAD_HOSTS\"],\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"}},\"required\":[\"strategy\"],\"type\":\"object\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's placement group instead of creating a second one.\",\"type\":\"string\"}},\"required\":[\"parent\",\"placementGroup\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "compute_update_placement_group",
+        title: "Update placement group",
+        description: "Changes a placement group's tags. With the group's `etag`, the change is refused with `CONFLICT` unless the group still has that etag.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"placementGroup\":{\"additionalProperties\":false,\"description\":\"The placement group, by its name, with the tags to set, and optionally the `etag` it must still have.\",\"properties\":{\"etag\":{\"description\":\"The placement group's version, which changes whenever its tags do. Given to UpdatePlacementGroup, the update is refused with `CONFLICT` unless the group is still this version: read it again and retry with the current one. Left empty, the update applies to whatever version the group has.\",\"type\":\"string\"},\"name\":{\"description\":\"The placement group's resource name.\",\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"}},\"required\":[\"name\"],\"type\":\"object\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's result instead of changing the placement group again.\",\"type\":\"string\"},\"updateMask\":{\"description\":\"The fields to change: `tags`, the only field that changes. `*` is the same.\\n\\nField names in camel case, separated by commas, such as `sizeGib,tags`.\",\"type\":\"string\"}},\"required\":[\"placementGroup\",\"updateMask\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "compute_delete_placement_group",
+        title: "Delete placement group",
+        description: "Deletes a placement group.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The placement group to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id deletes nothing again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: true,
+            idempotent: true,
+        },
+    },
+    ToolDef {
         name: "compute_get_public_image",
         title: "Get public image",
         description: "Returns a public image.",
@@ -452,6 +496,19 @@ pub(crate) async fn call(
             }
             "compute_delete_launch_template_version" => {
                 delete_launch_template_version(client, arguments).await
+            }
+            "compute_get_placement_group" => get_placement_group(client, arguments).await,
+            "compute_list_placement_groups" => {
+                list_placement_groups(client, arguments).await
+            }
+            "compute_create_placement_group" => {
+                create_placement_group(client, arguments).await
+            }
+            "compute_update_placement_group" => {
+                update_placement_group(client, arguments).await
+            }
+            "compute_delete_placement_group" => {
+                delete_placement_group(client, arguments).await
             }
             "compute_get_public_image" => get_public_image(client, arguments).await,
             "compute_list_public_images" => list_public_images(client, arguments).await,
@@ -908,6 +965,66 @@ async fn delete_launch_template_version(
     )?;
     let response = ::origincloud_compute::v1beta1::LaunchTemplateClient::new(client)
         .delete_launch_template_version(request)
+        .await?;
+    reply(&response)
+}
+async fn get_placement_group(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::GetPlacementGroupRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::PlacementGroupClient::new(client)
+        .get_placement_group(request)
+        .await?;
+    reply(&response)
+}
+async fn list_placement_groups(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::ListPlacementGroupsRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::PlacementGroupClient::new(client)
+        .list_placement_groups(request)
+        .await?;
+    reply(&response)
+}
+async fn create_placement_group(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::CreatePlacementGroupRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::PlacementGroupClient::new(client)
+        .create_placement_group(request)
+        .await?;
+    reply(&response)
+}
+async fn update_placement_group(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::UpdatePlacementGroupRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::PlacementGroupClient::new(client)
+        .update_placement_group(request)
+        .await?;
+    reply(&response)
+}
+async fn delete_placement_group(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::DeletePlacementGroupRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::PlacementGroupClient::new(client)
+        .delete_placement_group(request)
         .await?;
     reply(&response)
 }
