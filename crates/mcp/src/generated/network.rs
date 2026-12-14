@@ -460,6 +460,40 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         },
     },
     ToolDef {
+        name: "network_get_network_load_balancer_security_group_association",
+        title: "Get network load balancer security group association",
+        description: "Returns a network load balancer's security group association.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The association to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_list_network_load_balancer_security_group_associations",
+        title: "List network load balancer security group associations",
+        description: "Lists a network load balancer's security group associations, oldest first.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most associations to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The network load balancer whose associations to list, `projects/{project}/regions/{region}/networkLoadBalancers/{network_load_balancer}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "network_create_network_load_balancer_security_group_association",
+        title: "Create network load balancer security group association",
+        description: "Associates a security group with a network load balancer. The group has to be in the load balancer's VPC; any other is refused with `INVALID_ARGUMENT`. Refused with `FAILED_PRECONDITION` when the load balancer is associated with that group. From the first association on, the load balancer admits only the clients an ingress rule of one of its groups allows. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"networkLoadBalancerSecurityGroupAssociation\":{\"additionalProperties\":false,\"description\":\"The association to create: its security group.\",\"properties\":{\"securityGroup\":{\"description\":\"The security group's full name, in the network load balancer's VPC.\",\"type\":\"string\"}},\"required\":[\"securityGroup\"],\"type\":\"object\"},\"parent\":{\"description\":\"The network load balancer to associate the security group with, `projects/{project}/regions/{region}/networkLoadBalancers/{network_load_balancer}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"parent\",\"networkLoadBalancerSecurityGroupAssociation\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "network_delete_network_load_balancer_security_group_association",
+        title: "Delete network load balancer security group association",
+        description: "Removes a security group from a network load balancer. Without any, the load balancer admits every source again. The operation is done once the change is recorded.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `network_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The association to remove.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: true,
+            idempotent: true,
+        },
+    },
+    ToolDef {
         name: "network_get_resolver_policy",
         title: "Get resolver policy",
         description: "Returns a resolver policy.",
@@ -1063,7 +1097,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "network_get_operation",
         title: "Get operation",
         description: "Returns an operation as it is now.\n\nThe operation is one a `network_…` tool answered with.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The operation to return, `projects/{project}/zones/{zone}/operations/{operation}`, exactly as a method returned it.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The operation to return, `projects/{project}/zones/{zone}/operations/{operation}` or `projects/{project}/regions/{region}/operations/{operation}`, exactly as a method returned it.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
     ToolDef {
@@ -1188,6 +1222,28 @@ pub(crate) async fn call(
             "network_create_listener" => create_listener(client, arguments).await,
             "network_update_listener" => update_listener(client, arguments).await,
             "network_delete_listener" => delete_listener(client, arguments).await,
+            "network_get_network_load_balancer_security_group_association" => {
+                get_network_load_balancer_security_group_association(client, arguments)
+                    .await
+            }
+            "network_list_network_load_balancer_security_group_associations" => {
+                list_network_load_balancer_security_group_associations(client, arguments)
+                    .await
+            }
+            "network_create_network_load_balancer_security_group_association" => {
+                create_network_load_balancer_security_group_association(
+                        client,
+                        arguments,
+                    )
+                    .await
+            }
+            "network_delete_network_load_balancer_security_group_association" => {
+                delete_network_load_balancer_security_group_association(
+                        client,
+                        arguments,
+                    )
+                    .await
+            }
             "network_get_resolver_policy" => get_resolver_policy(client, arguments).await,
             "network_list_resolver_policies" => {
                 list_resolver_policies(client, arguments).await
@@ -1940,6 +1996,62 @@ async fn delete_listener(
     )?;
     let response = ::origincloud_network::v1beta1::ListenerClient::new(client)
         .delete_listener(request)
+        .await?;
+    finish(response).await
+}
+async fn get_network_load_balancer_security_group_association(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::GetNetworkLoadBalancerSecurityGroupAssociationRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::NetworkLoadBalancerSecurityGroupAssociationClient::new(
+            client,
+        )
+        .get_network_load_balancer_security_group_association(request)
+        .await?;
+    reply(&response)
+}
+async fn list_network_load_balancer_security_group_associations(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::ListNetworkLoadBalancerSecurityGroupAssociationsRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::NetworkLoadBalancerSecurityGroupAssociationClient::new(
+            client,
+        )
+        .list_network_load_balancer_security_group_associations(request)
+        .await?;
+    reply(&response)
+}
+async fn create_network_load_balancer_security_group_association(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::CreateNetworkLoadBalancerSecurityGroupAssociationRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::NetworkLoadBalancerSecurityGroupAssociationClient::new(
+            client,
+        )
+        .create_network_load_balancer_security_group_association(request)
+        .await?;
+    finish(response).await
+}
+async fn delete_network_load_balancer_security_group_association(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_network::v1beta1::DeleteNetworkLoadBalancerSecurityGroupAssociationRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_network::v1beta1::NetworkLoadBalancerSecurityGroupAssociationClient::new(
+            client,
+        )
+        .delete_network_load_balancer_security_group_association(request)
         .await?;
     finish(response).await
 }
