@@ -59,6 +59,16 @@ pub(crate) static TOOLS: &[ToolDef] = &[
             idempotent: true,
         },
     },
+    ToolDef {
+        name: "objectstorage_set_bucket_website",
+        title: "Set bucket website",
+        description: "Sets or removes a bucket's static website, and returns the bucket. The site is served at the bucket's `websiteUri`, `https://{bucket}.website.{region}.origincloud.zone/`. An unset or empty `website` removes the site; removing it from a bucket that has none succeeds and changes nothing, as does setting the configuration the bucket has already.\n\nA website is served only while the bucket is `PUBLIC_READ`: setting one on a `PRIVATE` bucket is refused with `FAILED_PRECONDITION`, \"make the bucket public first\". Making a website bucket `PRIVATE` later is allowed: the site stops being served, and its configuration is kept, so making the bucket public again serves it again. A bucket whose name has a dot can't have a website, because the website host's certificate covers one label: `FAILED_PRECONDITION`. A bucket the platform blocked for abuse (`blocked`) can have its website removed, but not set: `FAILED_PRECONDITION`. A bucket that doesn't exist, or was deleted, is refused with `NOT_FOUND`. Needs `objectstorage.bucket.set_website` on the bucket, a permission of its own.\n\nS3's `PutBucketWebsite` and `GetBucketWebsite` aren't supported on the S3 endpoint; this method is the only way to configure a website.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The bucket whose website to set or remove.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the bucket as the first request left it instead of setting the website again.\",\"type\":\"string\"},\"website\":{\"additionalProperties\":false,\"description\":\"The website to serve from the bucket. Unset, or with neither field set, removes the bucket's website.\",\"properties\":{\"errorDocument\":{\"description\":\"The key of the object served, with status 404, for a key that doesn't exist, such as `404.html`. Unset, a missing key is a plain 404. An object key with no `.` or `..` segment, at most 1024 bytes.\",\"type\":\"string\"},\"indexDocument\":{\"description\":\"The object name suffix served for `/` and for every path ending in `/`: `/docs/` serves the object `docs/{index_document}`. `index.html` when not given. A single name: not empty, no `/`, at most 1024 bytes.\",\"type\":\"string\"}},\"type\":\"object\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
 ];
 /// Calls the tool `name` with `arguments`; `None` when it isn't one of these.
 pub(crate) async fn call(
@@ -77,6 +87,9 @@ pub(crate) async fn call(
             }
             "objectstorage_set_bucket_public_access" => {
                 set_bucket_public_access(client, arguments).await
+            }
+            "objectstorage_set_bucket_website" => {
+                set_bucket_website(client, arguments).await
             }
             _ => return None,
         },
@@ -151,6 +164,18 @@ async fn set_bucket_public_access(
     )?;
     let response = ::origincloud_objectstorage::v1beta1::ObjectStorageClient::new(client)
         .set_bucket_public_access(request)
+        .await?;
+    reply(&response)
+}
+async fn set_bucket_website(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_objectstorage::v1beta1::SetBucketWebsiteRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_objectstorage::v1beta1::ObjectStorageClient::new(client)
+        .set_bucket_website(request)
         .await?;
     reply(&response)
 }

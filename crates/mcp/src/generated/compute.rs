@@ -423,7 +423,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "compute_get_operation",
         title: "Get operation",
         description: "Returns an operation as it is now.\n\nThe operation is one a `compute_…` tool answered with.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The operation to return, `projects/{project}/zones/{zone}/operations/{operation}`, exactly as a method returned it.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The operation to return, `projects/{project}/zones/{zone}/operations/{operation}` or `projects/{project}/regions/{region}/operations/{operation}`, exactly as a method returned it.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
     ToolDef {

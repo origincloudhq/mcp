@@ -26,6 +26,7 @@ origincloud-dns.workspace = true
 origincloud-kms.workspace = true
 origincloud-secretmanager.workspace = true
 origincloud-objectstorage.workspace = true
+origincloud-kubernetes.workspace = true
 rmcp.workspace = true
 serde.workspace = true
 serde_json.workspace = true

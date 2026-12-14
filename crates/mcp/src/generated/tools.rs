@@ -22,6 +22,10 @@ pub(crate) mod iam {
 pub(crate) mod kms {
     include!("kms.rs");
 }
+/// The tools of `kubernetes`.
+pub(crate) mod kubernetes {
+    include!("kubernetes.rs");
+}
 /// The tools of `location`.
 pub(crate) mod location {
     include!("location.rs");
@@ -77,6 +81,10 @@ pub(crate) static TOOLSETS: &[Toolset] = &[
         tools: kms::TOOLS,
     },
     Toolset {
+        name: "kubernetes",
+        tools: kubernetes::TOOLS,
+    },
+    Toolset {
         name: "location",
         tools: location::TOOLS,
     },
@@ -122,6 +130,7 @@ pub(crate) async fn call(
         "dns" => dns::call(client, name, arguments).await,
         "iam" => iam::call(client, name, arguments).await,
         "kms" => kms::call(client, name, arguments).await,
+        "kubernetes" => kubernetes::call(client, name, arguments).await,
         "location" => location::call(client, name, arguments).await,
         "network" => network::call(client, name, arguments).await,
         "objectstorage" => objectstorage::call(client, name, arguments).await,
