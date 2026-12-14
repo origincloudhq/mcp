@@ -50,6 +50,13 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         },
     },
     ToolDef {
+        name: "kubernetes_get_break_glass_credentials",
+        title: "Get break glass credentials",
+        description: "Issues break-glass credentials: a kubeconfig that signs in to the cluster as a cluster administrator with a client certificate, for when signing in with your Origin identity fails. The certificate is valid for at most one hour and names you as the Kubernetes user, in the `system:masters` group, which the cluster's own role bindings can't narrow. Every call issues a new certificate and is recorded in the organization's audit log. Needs `kubernetes.cluster.get_break_glass_credentials` on the cluster, which only `roles/kubernetes.admin` and `roles/owner` hold. The cluster must be `RUNNING`, and brought up since break-glass credentials exist; any other is refused with `CONFLICT`.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The cluster to sign in to.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
         name: "kubernetes_get_node_pool",
         title: "Get node pool",
         description: "Returns a node pool. Needs `kubernetes.node_pool.get` on the node pool.",
@@ -121,6 +128,9 @@ pub(crate) async fn call(
             "kubernetes_create_cluster" => create_cluster(client, arguments).await,
             "kubernetes_update_cluster" => update_cluster(client, arguments).await,
             "kubernetes_delete_cluster" => delete_cluster(client, arguments).await,
+            "kubernetes_get_break_glass_credentials" => {
+                get_break_glass_credentials(client, arguments).await
+            }
             "kubernetes_get_node_pool" => get_node_pool(client, arguments).await,
             "kubernetes_list_node_pools" => list_node_pools(client, arguments).await,
             "kubernetes_create_node_pool" => create_node_pool(client, arguments).await,
@@ -191,6 +201,18 @@ async fn delete_cluster(
         .delete_cluster(request)
         .await?;
     finish(response).await
+}
+async fn get_break_glass_credentials(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_kubernetes::v1beta1::GetBreakGlassCredentialsRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_kubernetes::v1beta1::ClusterClient::new(client)
+        .get_break_glass_credentials(request)
+        .await?;
+    reply(&response)
 }
 async fn get_node_pool(
     client: &::origincloud_core::Client,
