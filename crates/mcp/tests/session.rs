@@ -367,6 +367,23 @@ async fn object_storages_bucket_tools_are_offered() {
 }
 
 #[tokio::test]
+async fn managed_kubernetes_cluster_tools_are_offered() {
+    let api = Api::start(pvs).await;
+    let tools = api.connect(Options::default()).await.tools().await;
+    for name in [
+        "kubernetes_get_cluster",
+        "kubernetes_list_clusters",
+        "kubernetes_create_cluster",
+        "kubernetes_update_cluster",
+        "kubernetes_delete_cluster",
+        "kubernetes_get_operation",
+        "kubernetes_wait_operation",
+    ] {
+        assert!(tools.iter().any(|t| t.name == name), "{name} is missing");
+    }
+}
+
+#[tokio::test]
 async fn toolsets_select_what_is_exposed() {
     let api = Api::start(pvs).await;
     let agent = api
