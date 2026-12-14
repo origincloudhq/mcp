@@ -50,6 +50,50 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         },
     },
     ToolDef {
+        name: "kubernetes_get_node_pool",
+        title: "Get node pool",
+        description: "Returns a node pool. Needs `kubernetes.node_pool.get` on the node pool.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The node pool to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "kubernetes_list_node_pools",
+        title: "List node pools",
+        description: "Lists a cluster's node pools, oldest first. Needs `kubernetes.node_pool.list` on the cluster.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most node pools to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The cluster whose node pools to list, `projects/{project}/regions/{region}/clusters/{cluster}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "kubernetes_create_node_pool",
+        title: "Create node pool",
+        description: "Creates a node pool in a cluster. Needs `kubernetes.node_pool.create` on the cluster. Its nodes are instances in the cluster's project and count against its compute quotas. The node pool is `PROVISIONING` at once; the operation is done once it is `RUNNING`, with its nodes joined, or failed once it is `FAILED`.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `kubernetes_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"nodePool\":{\"additionalProperties\":false,\"description\":\"The node pool to create.\",\"properties\":{\"bootVolumeSizeGib\":{\"description\":\"The size of each node's boot volume in GiB, at least 20; 30 when left at 0. A smaller size is refused with `BAD_REQUEST` rather than raised.\",\"type\":\"integer\"},\"instanceType\":{\"description\":\"Each node's instance type by its full name, `//compute.origincloudapis.eu/instanceTypes/{instance_type}`, such as `//compute.origincloudapis.eu/instanceTypes/gp1.core.2`: one whose `available` is true.\",\"type\":\"string\"},\"nodeCount\":{\"description\":\"How many nodes the pool keeps. 0 keeps the pool without nodes. Lowering it removes nodes; raising it launches more.\",\"type\":\"integer\"},\"nodeLabels\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"The Kubernetes labels every node of the pool carries, such as `workload: batch`, for workloads to select nodes by. Keys and values follow Kubernetes's label syntax; keys under `kubernetes.io/` and `k8s.io/` are Kubernetes's own and refused.\",\"type\":\"object\"},\"nodeTaints\":{\"description\":\"The Kubernetes taints every node of the pool carries, which keep off the workloads that don't tolerate them.\",\"items\":{\"additionalProperties\":false,\"properties\":{\"effect\":{\"description\":\"What the taint does.\",\"enum\":[\"NO_SCHEDULE\",\"PREFER_NO_SCHEDULE\",\"NO_EXECUTE\"],\"type\":\"string\"},\"key\":{\"description\":\"The taint's key, in Kubernetes's label key syntax, such as `dedicated`.\",\"type\":\"string\"},\"value\":{\"description\":\"The taint's value; may be empty.\",\"type\":\"string\"}},\"required\":[\"key\",\"effect\"],\"type\":\"object\"},\"type\":\"array\"},\"securityGroups\":{\"description\":\"The security groups the nodes' network interfaces are in, by their full names, `//network.origincloudapis.eu/projects/{project}/regions/{region}/securityGroups/{security_group}`, in the cluster's project and region and in the subnet's VPC. Left empty, the VPC's default security group when it has one.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"subnet\":{\"description\":\"The subnet the nodes' network interfaces are in, by its full name, `//network.origincloudapis.eu/projects/{project}/zones/{zone}/subnets/{subnet}`: one in the cluster's project and in the pool's `zone`.\",\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows. Tags are on the node pool, not on its nodes: they change nothing inside the cluster.\",\"type\":\"object\"},\"zone\":{\"description\":\"The zone the nodes run in, by its full name, `//location.origincloudapis.eu/zones/{zone}`: one of the cluster's region. A pool's nodes are all in this one zone; spread a cluster's nodes over zones with a pool in each.\",\"type\":\"string\"}},\"required\":[\"zone\",\"instanceType\",\"nodeCount\",\"subnet\"],\"type\":\"object\"},\"parent\":{\"description\":\"The cluster to create the node pool in, `projects/{project}/regions/{region}/clusters/{cluster}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of creating a second node pool.\",\"type\":\"string\"}},\"required\":[\"parent\",\"nodePool\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "kubernetes_update_node_pool",
+        title: "Update node pool",
+        description: "Changes a node pool's node count, its nodes' labels or its tags. Needs `kubernetes.node_pool.update` on the node pool. The node pool is `UPDATING` while its nodes are added, removed or labelled; the operation is done once it is `RUNNING` again.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `kubernetes_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"nodePool\":{\"additionalProperties\":false,\"description\":\"The node pool, by its name, with the fields to change.\",\"properties\":{\"name\":{\"description\":\"The node pool's resource name. Its last segment is the id the platform assigns, `np-{id}`.\",\"type\":\"string\"},\"nodeCount\":{\"description\":\"How many nodes the pool keeps. 0 keeps the pool without nodes. Lowering it removes nodes; raising it launches more.\",\"type\":\"integer\"},\"nodeLabels\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"The Kubernetes labels every node of the pool carries, such as `workload: batch`, for workloads to select nodes by. Keys and values follow Kubernetes's label syntax; keys under `kubernetes.io/` and `k8s.io/` are Kubernetes's own and refused.\",\"type\":\"object\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows. Tags are on the node pool, not on its nodes: they change nothing inside the cluster.\",\"type\":\"object\"}},\"required\":[\"name\"],\"type\":\"object\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of changing the node pool again.\",\"type\":\"string\"},\"updateMask\":{\"description\":\"The fields to change: any of `nodeCount`, `nodeLabels` and `tags`. `*` is all three.\\n\\nField names in camel case, separated by commas, such as `sizeGib,tags`.\",\"type\":\"string\"}},\"required\":[\"nodePool\",\"updateMask\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "kubernetes_delete_node_pool",
+        title: "Delete node pool",
+        description: "Deletes a node pool and its nodes' instances, for good. Needs `kubernetes.node_pool.delete` on the node pool. The node pool is `DELETING` at once; the operation is done once it is gone, after which reading it answers `NOT_FOUND`.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `kubernetes_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The node pool to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: true,
+            idempotent: true,
+        },
+    },
+    ToolDef {
         name: "kubernetes_get_operation",
         title: "Get operation",
         description: "Returns an operation as it is now.\n\nThe operation is one a `kubernetes_…` tool answered with.",
@@ -77,6 +121,11 @@ pub(crate) async fn call(
             "kubernetes_create_cluster" => create_cluster(client, arguments).await,
             "kubernetes_update_cluster" => update_cluster(client, arguments).await,
             "kubernetes_delete_cluster" => delete_cluster(client, arguments).await,
+            "kubernetes_get_node_pool" => get_node_pool(client, arguments).await,
+            "kubernetes_list_node_pools" => list_node_pools(client, arguments).await,
+            "kubernetes_create_node_pool" => create_node_pool(client, arguments).await,
+            "kubernetes_update_node_pool" => update_node_pool(client, arguments).await,
+            "kubernetes_delete_node_pool" => delete_node_pool(client, arguments).await,
             "kubernetes_get_operation" => get_operation(client, arguments).await,
             "kubernetes_wait_operation" => wait_operation(client, arguments).await,
             _ => return None,
@@ -140,6 +189,66 @@ async fn delete_cluster(
     )?;
     let response = ::origincloud_kubernetes::v1beta1::ClusterClient::new(client)
         .delete_cluster(request)
+        .await?;
+    finish(response).await
+}
+async fn get_node_pool(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_kubernetes::v1beta1::GetNodePoolRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_kubernetes::v1beta1::NodePoolClient::new(client)
+        .get_node_pool(request)
+        .await?;
+    reply(&response)
+}
+async fn list_node_pools(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_kubernetes::v1beta1::ListNodePoolsRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_kubernetes::v1beta1::NodePoolClient::new(client)
+        .list_node_pools(request)
+        .await?;
+    reply(&response)
+}
+async fn create_node_pool(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_kubernetes::v1beta1::CreateNodePoolRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_kubernetes::v1beta1::NodePoolClient::new(client)
+        .create_node_pool(request)
+        .await?;
+    finish(response).await
+}
+async fn update_node_pool(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_kubernetes::v1beta1::UpdateNodePoolRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_kubernetes::v1beta1::NodePoolClient::new(client)
+        .update_node_pool(request)
+        .await?;
+    finish(response).await
+}
+async fn delete_node_pool(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_kubernetes::v1beta1::DeleteNodePoolRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_kubernetes::v1beta1::NodePoolClient::new(client)
+        .delete_node_pool(request)
         .await?;
     finish(response).await
 }
