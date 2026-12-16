@@ -22,22 +22,22 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "iam_get_federated_credential",
         title: "Get federated credential",
-        description: "Returns a federated credential, deleted or not. Needs `iam.service_account.list` on the organization.",
+        description: "Returns a federated credential, deleted or not. Needs `iam.service_account.get` on the service account.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The federated credential to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
     ToolDef {
         name: "iam_list_federated_credentials",
         title: "List federated credentials",
-        description: "Lists a service account's federated credentials, oldest first. Deleted ones are listed only when `showDeleted` is set. Needs `iam.service_account.list` on the organization.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most federated credentials to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The service account whose federated credentials to list, `organizations/{organization}/serviceAccounts/{service_account}`.\",\"type\":\"string\"},\"showDeleted\":{\"description\":\"Whether deleted federated credentials are listed too.\",\"type\":\"boolean\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        description: "Lists a service account's federated credentials, oldest first. Deleted ones are listed only when `showDeleted` is set. Needs `iam.service_account.get` on the service account.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most federated credentials to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The service account whose federated credentials to list, `organizations/{organization}/serviceAccounts/{service_account}` or `projects/{project}/serviceAccounts/{service_account}`.\",\"type\":\"string\"},\"showDeleted\":{\"description\":\"Whether deleted federated credentials are listed too.\",\"type\":\"boolean\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
     ToolDef {
         name: "iam_create_federated_credential",
         title: "Create federated credential",
-        description: "Creates a federated credential on an active `WORKLOAD` service account. Anyone whose token matches it acts as the service account, so creating one needs `iam.service_account.create` and `iam.service_account.act_as` on the organization: the right to act as the account yourself. Refused with `INVALID_ARGUMENT` when a condition contains `*`, or when no condition names an identity that never changes: `repository_id` or `repository_owner_id` for GitHub Actions' issuer, `project_id` or `namespace_id` for GitLab.com's, `terraform_organization_id` for HCP Terraform's, `sub` for any other. A `terraform_run_phase` condition on HCP Terraform's issuer must be `plan` or `apply`.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"federatedCredential\":{\"additionalProperties\":false,\"description\":\"The federated credential to create: its `displayName`, `issuer`, `conditions`, and optionally its `audience`.\",\"properties\":{\"audience\":{\"description\":\"The audience a token must be issued for, its `aud`, matched exactly; `https://sts.origincloudapis.eu` when the create leaves it empty.\",\"type\":\"string\"},\"conditions\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"The claims a token must carry, each with exactly this value, such as `repository_id` and `environment` for GitHub Actions. At least one, on an identity that never changes.\",\"type\":\"object\"},\"displayName\":{\"description\":\"A name of your own, shown in the console; at most 100 characters.\",\"type\":\"string\"},\"issuer\":{\"description\":\"The identity provider whose tokens are trusted: a token's `iss`, matched exactly, an `https` URL that serves `/.well-known/openid-configuration`, such as `https://token.actions.githubusercontent.com`.\",\"type\":\"string\"}},\"required\":[\"displayName\",\"issuer\",\"conditions\"],\"type\":\"object\"},\"parent\":{\"description\":\"The `WORKLOAD` service account to create the federated credential on, `organizations/{organization}/serviceAccounts/{service_account}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day returns the federated credential the first request created, as it is now, instead of creating a second. The same `requestId` with a different request is refused with `CONFLICT`.\",\"type\":\"string\"}},\"required\":[\"parent\",\"federatedCredential\"],\"type\":\"object\"}",
+        description: "Creates a federated credential on an active `WORKLOAD` service account. Anyone whose token matches it acts as the service account, so creating one needs `iam.service_account.create` and `iam.service_account.act_as` on the service account: the right to act as the account yourself. Refused with `INVALID_ARGUMENT` when a condition contains `*`, or when no condition names an identity that never changes: `repository_id` or `repository_owner_id` for GitHub Actions' issuer, `project_id` or `namespace_id` for GitLab.com's, `terraform_organization_id` for HCP Terraform's, `sub` for any other. A `terraform_run_phase` condition on HCP Terraform's issuer must be `plan` or `apply`.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"federatedCredential\":{\"additionalProperties\":false,\"description\":\"The federated credential to create: its `displayName`, `issuer`, `conditions`, and optionally its `audience`.\",\"properties\":{\"audience\":{\"description\":\"The audience a token must be issued for, its `aud`, matched exactly; `https://sts.origincloudapis.eu` when the create leaves it empty.\",\"type\":\"string\"},\"conditions\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"The claims a token must carry, each with exactly this value, such as `repository_id` and `environment` for GitHub Actions. At least one, on an identity that never changes.\",\"type\":\"object\"},\"displayName\":{\"description\":\"A name of your own, shown in the console; at most 100 characters.\",\"type\":\"string\"},\"issuer\":{\"description\":\"The identity provider whose tokens are trusted: a token's `iss`, matched exactly, an `https` URL that serves `/.well-known/openid-configuration`, such as `https://token.actions.githubusercontent.com`.\",\"type\":\"string\"}},\"required\":[\"displayName\",\"issuer\",\"conditions\"],\"type\":\"object\"},\"parent\":{\"description\":\"The `WORKLOAD` service account to create the federated credential on, `organizations/{organization}/serviceAccounts/{service_account}` or `projects/{project}/serviceAccounts/{service_account}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day returns the federated credential the first request created, as it is now, instead of creating a second. The same `requestId` with a different request is refused with `CONFLICT`.\",\"type\":\"string\"}},\"required\":[\"parent\",\"federatedCredential\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
             idempotent: true,
@@ -46,7 +46,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "iam_delete_federated_credential",
         title: "Delete federated credential",
-        description: "Deletes a federated credential: no token is exchanged for it from then on, and an access token already exchanged for it is refused on its next request. It stays readable as `DELETED`. Deleting a deleted one succeeds. Needs `iam.service_account.revoke` on the organization.",
+        description: "Deletes a federated credential: no token is exchanged for it from then on, and an access token already exchanged for it is refused on its next request. It stays readable as `DELETED`. Deleting a deleted one succeeds. Needs `iam.service_account.revoke` on the service account.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The federated credential to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day succeeds as the first did, without deleting again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
@@ -56,22 +56,22 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "iam_get_hmac_key",
         title: "Get hmac key",
-        description: "Returns an HMAC key, deleted or not; never its secret. Needs `iam.hmac_key.get` on the organization.",
+        description: "Returns an HMAC key, deleted or not; never its secret. Needs `iam.hmac_key.get` on the service account.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The key to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
     ToolDef {
         name: "iam_list_hmac_keys",
         title: "List hmac keys",
-        description: "Lists a service account's HMAC keys, oldest first; never a secret. Deleted ones are listed only when `showDeleted` is set. Needs `iam.hmac_key.list` on the organization.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most keys to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The service account whose keys to list, `organizations/{organization}/serviceAccounts/{service_account}`.\",\"type\":\"string\"},\"showDeleted\":{\"description\":\"Whether deleted keys are listed too.\",\"type\":\"boolean\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        description: "Lists a service account's HMAC keys, oldest first; never a secret. Deleted ones are listed only when `showDeleted` is set. Needs `iam.hmac_key.list` on the service account.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most keys to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The service account whose keys to list, `organizations/{organization}/serviceAccounts/{service_account}` or `projects/{project}/serviceAccounts/{service_account}`.\",\"type\":\"string\"},\"showDeleted\":{\"description\":\"Whether deleted keys are listed too.\",\"type\":\"boolean\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
     ToolDef {
         name: "iam_create_hmac_key",
         title: "Create hmac key",
-        description: "Creates an HMAC key for an active `EXTERNAL` service account and returns its secret in `secret`, in this response only: store it now. Whoever holds the secret signs S3 requests as the service account, so creating a key needs `iam.hmac_key.create` and `iam.service_account.act_as` on the organization. A service account has at most 10 keys that aren't deleted; an 11th is refused with `CONFLICT`. A `WORKLOAD` service account never has a key: it is refused with `INVALID_ARGUMENT`.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"hmacKey\":{\"additionalProperties\":false,\"description\":\"The key to create. Every field of it is the platform's: send it empty, `{}`.\",\"properties\":{},\"type\":\"object\"},\"parent\":{\"description\":\"The `EXTERNAL` service account to create the key for, `organizations/{organization}/serviceAccounts/{service_account}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day creates nothing and is refused with `CONFLICT`: the secret went to the first request only. The error's `ErrorInfo` metadata names the key under `hmacKey`; rotate it to get a secret you have, or delete it. The same `requestId` with a different request is refused with `CONFLICT` without that metadata.\",\"type\":\"string\"}},\"required\":[\"parent\",\"hmacKey\"],\"type\":\"object\"}",
+        description: "Creates an HMAC key for an active `EXTERNAL` service account and returns its secret in `secret`, in this response only: store it now. Whoever holds the secret signs S3 requests as the service account, so creating a key needs `iam.hmac_key.create` and `iam.service_account.act_as` on the service account. A service account has at most 10 keys that aren't deleted; an 11th is refused with `CONFLICT`. A `WORKLOAD` service account never has a key: it is refused with `INVALID_ARGUMENT`.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"hmacKey\":{\"additionalProperties\":false,\"description\":\"The key to create. Every field of it is the platform's: send it empty, `{}`.\",\"properties\":{},\"type\":\"object\"},\"parent\":{\"description\":\"The `EXTERNAL` service account to create the key for, `organizations/{organization}/serviceAccounts/{service_account}` or `projects/{project}/serviceAccounts/{service_account}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day creates nothing and is refused with `CONFLICT`: the secret went to the first request only. The error's `ErrorInfo` metadata names the key under `hmacKey`; rotate it to get a secret you have, or delete it. The same `requestId` with a different request is refused with `CONFLICT` without that metadata.\",\"type\":\"string\"}},\"required\":[\"parent\",\"hmacKey\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
             idempotent: true,
@@ -80,7 +80,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "iam_rotate_hmac_key",
         title: "Rotate hmac key",
-        description: "Replaces an active HMAC key with a new one: issues a key for the same service account, with a new name, a new access key id and a new secret, and deletes the old key at once, as DeleteHmacKey does. Returns the new key, whose `rotatedFrom` names the old one, with its secret in `secret`, in this response only: store it now. Since the old key is deleted in the same step, rotating never exceeds the limit of 10 keys. Rotating a deleted key is refused with `CONFLICT`. Needs `iam.hmac_key.rotate` and `iam.service_account.act_as` on the organization.",
+        description: "Replaces an active HMAC key with a new one: issues a key for the same service account, with a new name, a new access key id and a new secret, and deletes the old key at once, as DeleteHmacKey does. Returns the new key, whose `rotatedFrom` names the old one, with its secret in `secret`, in this response only: store it now. Since the old key is deleted in the same step, rotating never exceeds the limit of 10 keys. Rotating a deleted key is refused with `CONFLICT`. Needs `iam.hmac_key.rotate` and `iam.service_account.act_as` on the service account.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The key to replace.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day rotates nothing and is refused with `CONFLICT`: the new secret went to the first request only. The error's `ErrorInfo` metadata names the new key under `hmacKey`; rotate that one, with another `requestId`, to get a secret you have. The same `requestId` with a different request is refused with `CONFLICT` without that metadata.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
@@ -90,7 +90,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "iam_delete_hmac_key",
         title: "Delete hmac key",
-        description: "Deletes an HMAC key, which revokes it: S3 requests signed with it are refused from then on. A request the S3 endpoint is already serving finishes. The key stays readable as `DELETED`, and its access key id is never given to another key. Deleting a deleted key succeeds. Needs `iam.hmac_key.delete` on the organization.",
+        description: "Deletes an HMAC key, which revokes it: S3 requests signed with it are refused from then on. A request the S3 endpoint is already serving finishes. The key stays readable as `DELETED`, and its access key id is never given to another key. Deleting a deleted key succeeds. Needs `iam.hmac_key.delete` on the service account.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The key to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day succeeds as the first did, without deleting again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
@@ -222,22 +222,22 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "iam_get_service_account",
         title: "Get service account",
-        description: "Returns a service account, deleted or not. Needs `iam.service_account.list` on the organization.",
+        description: "Returns a service account, deleted or not. Needs `iam.service_account.get` on the service account.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The service account to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
     ToolDef {
         name: "iam_list_service_accounts",
         title: "List service accounts",
-        description: "Lists an organization's service accounts, oldest first. Deleted ones are listed only when `showDeleted` is set. Needs `iam.service_account.list` on the organization.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most service accounts to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The organization whose service accounts to list, `organizations/{organization}`.\",\"type\":\"string\"},\"showDeleted\":{\"description\":\"Whether deleted service accounts are listed too.\",\"type\":\"boolean\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        description: "Lists the service accounts of an organization or a project, oldest first: an organization's list holds its own service accounts, not its projects'. Deleted ones are listed only when `showDeleted` is set. Needs `iam.service_account.list` on the organization or the project.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most service accounts to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The organization or the project whose own service accounts to list, `organizations/{organization}` or `projects/{project}`.\",\"type\":\"string\"},\"showDeleted\":{\"description\":\"Whether deleted service accounts are listed too.\",\"type\":\"boolean\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
     ToolDef {
         name: "iam_create_service_account",
         title: "Create service account",
-        description: "Creates a service account. It has no credential yet: give a `WORKLOAD` one a federated credential, an `EXTERNAL` one a key. Needs `iam.service_account.create` on the organization.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"parent\":{\"description\":\"The organization to create the service account in, `organizations/{organization}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day creates nothing and returns the service account the first request created. The same `requestId` with a different request is refused with `CONFLICT`.\",\"type\":\"string\"},\"serviceAccount\":{\"additionalProperties\":false,\"description\":\"The service account to create: its `displayName` and `type`.\",\"properties\":{\"displayName\":{\"description\":\"A name of your own, shown in the console; at most 100 characters.\",\"type\":\"string\"},\"type\":{\"description\":\"How the service account authenticates; `EXTERNAL` when the create leaves it unset.\",\"enum\":[\"EXTERNAL\",\"WORKLOAD\"],\"type\":\"string\"}},\"required\":[\"displayName\"],\"type\":\"object\"}},\"required\":[\"parent\",\"serviceAccount\"],\"type\":\"object\"}",
+        description: "Creates a service account in an organization or a project. It has no credential yet: give a `WORKLOAD` one a federated credential, an `EXTERNAL` one a key. Needs `iam.service_account.create` on the organization or the project.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"parent\":{\"description\":\"The organization or the project to create the service account in, `organizations/{organization}` or `projects/{project}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day creates nothing and returns the service account the first request created. The same `requestId` with a different request is refused with `CONFLICT`.\",\"type\":\"string\"},\"serviceAccount\":{\"additionalProperties\":false,\"description\":\"The service account to create: its `displayName` and `type`.\",\"properties\":{\"displayName\":{\"description\":\"A name of your own, shown in the console; at most 100 characters.\",\"type\":\"string\"},\"type\":{\"description\":\"How the service account authenticates; `EXTERNAL` when the create leaves it unset.\",\"enum\":[\"EXTERNAL\",\"WORKLOAD\"],\"type\":\"string\"}},\"required\":[\"displayName\"],\"type\":\"object\"}},\"required\":[\"parent\",\"serviceAccount\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
             idempotent: true,
@@ -246,7 +246,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "iam_delete_service_account",
         title: "Delete service account",
-        description: "Deletes a service account for good: its credential is refused from then on, an access token it already holds is refused on its next request, and every role binding it holds, in any organization, is removed. It stays readable as `DELETED`. Deleting a deleted service account succeeds. Needs `iam.service_account.revoke` on the organization.",
+        description: "Deletes a service account for good: its credential is refused from then on, an access token it already holds is refused on its next request, and every role binding it holds, in any organization, is removed. It stays readable as `DELETED`. Deleting a deleted service account succeeds. Needs `iam.service_account.revoke` on the service account.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The service account to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day succeeds as the first did, without deleting again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
@@ -256,21 +256,21 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "iam_get_service_account_key",
         title: "Get service account key",
-        description: "Returns a service account key's public metadata, deleted or not; never its private key. Needs `iam.service_account_key.get` on the organization.",
+        description: "Returns a service account key's public metadata, deleted or not; never its private key. Needs `iam.service_account_key.get` on the service account.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The key to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
     ToolDef {
         name: "iam_list_service_account_keys",
         title: "List service account keys",
-        description: "Lists a service account's keys, oldest first, by their public metadata; never a private key. Deleted ones are listed only when `showDeleted` is set. Needs `iam.service_account_key.list` on the organization.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most keys to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The service account whose keys to list, `organizations/{organization}/serviceAccounts/{service_account}`.\",\"type\":\"string\"},\"showDeleted\":{\"description\":\"Whether deleted keys are listed too.\",\"type\":\"boolean\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        description: "Lists a service account's keys, oldest first, by their public metadata; never a private key. Deleted ones are listed only when `showDeleted` is set. Needs `iam.service_account_key.list` on the service account.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most keys to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The service account whose keys to list, `organizations/{organization}/serviceAccounts/{service_account}` or `projects/{project}/serviceAccounts/{service_account}`.\",\"type\":\"string\"},\"showDeleted\":{\"description\":\"Whether deleted keys are listed too.\",\"type\":\"boolean\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
     ToolDef {
         name: "iam_delete_service_account_key",
         title: "Delete service account key",
-        description: "Deletes a service account key: no assertion signed with it is exchanged from then on. It stays readable as `DELETED`. Deleting a deleted one succeeds. Needs `iam.service_account_key.delete` on the organization.",
+        description: "Deletes a service account key: no assertion signed with it is exchanged from then on. It stays readable as `DELETED`. Deleting a deleted one succeeds. Needs `iam.service_account_key.delete` on the service account.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The key to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID. A repeat of the request with the same `requestId` within a day succeeds as the first did, without deleting again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
