@@ -57,6 +57,16 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         effect: Effect::Read,
     },
     ToolDef {
+        name: "kubernetes_generate_node_join_token",
+        title: "Generate node join token",
+        description: "Generates the token a node uses to join the cluster: a bootstrap token, with the cluster's endpoint and the certificate authority its API server's certificate is checked against. A node's image calls it once, as it boots, and you don't need to call it yourself.\n\nOnly an instance of one of the cluster's node pools may call it, with its instance credential, running as the cluster's node service account. Any other caller is refused with `PERMISSION_DENIED`, a person's or a service account's own token included. Each instance gets one token, at its first call; a second call is refused with `FAILED_PRECONDITION`. So is a call for a cluster that isn't `RUNNING` or `UPDATING`, or for an instance that isn't starting or running, or whose node pool is being deleted.\n\nThe token is issued once per instance. It is removed from the cluster shortly after the instance's node has registered, and it expires 15 minutes after it was generated: until then the cluster accepts it, as it does any bootstrap token. It can only register a node: it belongs to the group the cluster binds node registration to, and to no other.\n\nAn instance whose call was answered but that didn't join, because the answer was lost or its boot failed after it, can't get another token: replace the instance. Its node pool doesn't replace it on its own.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The cluster the calling instance joins: the full name its user data names.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: false,
+        },
+    },
+    ToolDef {
         name: "kubernetes_get_node_pool",
         title: "Get node pool",
         description: "Returns a node pool. Needs `kubernetes.node_pool.get` on the node pool.",
@@ -130,6 +140,9 @@ pub(crate) async fn call(
             "kubernetes_delete_cluster" => delete_cluster(client, arguments).await,
             "kubernetes_get_break_glass_credentials" => {
                 get_break_glass_credentials(client, arguments).await
+            }
+            "kubernetes_generate_node_join_token" => {
+                generate_node_join_token(client, arguments).await
             }
             "kubernetes_get_node_pool" => get_node_pool(client, arguments).await,
             "kubernetes_list_node_pools" => list_node_pools(client, arguments).await,
@@ -211,6 +224,18 @@ async fn get_break_glass_credentials(
     )?;
     let response = ::origincloud_kubernetes::v1beta1::ClusterClient::new(client)
         .get_break_glass_credentials(request)
+        .await?;
+    reply(&response)
+}
+async fn generate_node_join_token(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_kubernetes::v1beta1::GenerateNodeJoinTokenRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_kubernetes::v1beta1::ClusterClient::new(client)
+        .generate_node_join_token(request)
         .await?;
     reply(&response)
 }
