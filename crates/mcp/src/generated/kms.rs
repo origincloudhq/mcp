@@ -8,21 +8,21 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "kms_get_grant",
         title: "Get grant",
-        description: "Returns a grant that hasn't expired; an expired one is `NOT_FOUND`. A grant made moments ago may be refused with `SERVICE_UNAVAILABLE`, retryable, until its zone's change arrives. Needs `kms.grant.get` on the project.",
+        description: "Returns a grant that hasn't expired; an expired one is `NOT_FOUND`. A grant made moments ago may be refused with `SERVICE_UNAVAILABLE`, retryable, until its zone's change arrives. Needs `kms.grant.get` on the key.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The grant to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
     ToolDef {
         name: "kms_list_grants",
         title: "List grants",
-        description: "Lists a key's grants that haven't expired, in every zone, ordered by name. A grant made moments ago may be missing from the list until its zone's change arrives. Needs `kms.grant.list` on the project.",
+        description: "Lists a key's grants that haven't expired, in every zone, ordered by name. A grant made moments ago may be missing from the list until its zone's change arrives. Needs `kms.grant.list` on the key.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most grants to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The key whose grants to list.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
     ToolDef {
         name: "kms_create_grant",
         title: "Create grant",
-        description: "Makes a grant on an `ENCRYPT_DECRYPT` key for one host, refused with `BAD_REQUEST` for a key of another purpose, a host that isn't one of the region's, an empty encryption context, or a `ttl` outside 1 to 60 minutes, with `CONFLICT` for a key that isn't enabled, and with `FORBIDDEN` for an encryption context retired on the key. Needs `kms.grant.create` on the project.",
+        description: "Makes a grant on an `ENCRYPT_DECRYPT` key for one host, refused with `BAD_REQUEST` for a key of another purpose, a host that isn't one of the region's, an empty encryption context, or a `ttl` outside 1 to 60 minutes, with `CONFLICT` for a key that isn't enabled, and with `FORBIDDEN` for an encryption context retired on the key. Needs `kms.grant.create` on the key.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"grant\":{\"additionalProperties\":false,\"description\":\"The grant to make: its operation, host, encryption context and `ttl`.\",\"properties\":{\"encryptionContext\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"The encryption context a use must carry, exactly; never empty.\",\"type\":\"object\"},\"grantee\":{\"description\":\"The platform host or zone workload the grant is for, by the SPIFFE ID its certificate names, which ends in `/zones/{zone}/hosts/{host}` or `/zones/{zone}/workloads/{workload}`.\",\"type\":\"string\"},\"operation\":{\"description\":\"What the host may do with the key.\",\"enum\":[\"DECRYPT\"],\"type\":\"string\"},\"ttl\":{\"description\":\"How long the grant lives from now: 1 to 60 minutes.\\n\\nSeconds with an `s`, such as `30s`.\",\"type\":\"string\"}},\"required\":[\"operation\",\"grantee\",\"encryptionContext\",\"ttl\"],\"type\":\"object\"},\"parent\":{\"description\":\"The key to grant.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the grant the first request made, instead of making a second.\",\"type\":\"string\"}},\"required\":[\"parent\",\"grant\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
@@ -32,7 +32,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "kms_renew_grant",
         title: "Renew grant",
-        description: "Extends a grant that hasn't expired to `ttl` from now. An expired grant isn't renewed: `CONFLICT`, and a new one is made instead. A grant whose encryption context was retired on the key since isn't renewed either: `FORBIDDEN`. Needs `kms.grant.update` on the project.",
+        description: "Extends a grant that hasn't expired to `ttl` from now. An expired grant isn't renewed: `CONFLICT`, and a new one is made instead. A grant whose encryption context was retired on the key since isn't renewed either: `FORBIDDEN`. Needs `kms.grant.update` on the key.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The grant to renew.\",\"type\":\"string\"},\"ttl\":{\"description\":\"How long the grant lives from now: 1 to 60 minutes.\\n\\nSeconds with an `s`, such as `30s`.\",\"type\":\"string\"}},\"required\":[\"name\",\"ttl\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
@@ -42,7 +42,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "kms_delete_grant",
         title: "Delete grant",
-        description: "Ends a grant before it expires: from then on it opens nothing. Needs `kms.grant.delete` on the project.",
+        description: "Ends a grant before it expires: from then on it opens nothing. Needs `kms.grant.delete` on the key.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The grant to end.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day is answered as the first request was, instead of retiring the grant again.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
@@ -52,7 +52,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "kms_get_key",
         title: "Get key",
-        description: "Returns a key, deleted or not. Needs `kms.key.get` on the project.",
+        description: "Returns a key, deleted or not. Needs `kms.key.get` on the key.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The key to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
@@ -76,7 +76,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "kms_update_key",
         title: "Update key",
-        description: "Enables or disables a key, or changes its tags: `state` and `tags` are the fields it changes. A disabled key refuses every operation but GetPublicKey with `CONFLICT` until it is enabled again. Setting the state or the tags the key has already succeeds and changes nothing. A deleted key can't be changed: undelete it first. A key the platform manages (`platformManaged`) is refused with `FORBIDDEN`, even when the request would change nothing. Needs `kms.key.update` on the project.",
+        description: "Enables or disables a key, or changes its tags: `state` and `tags` are the fields it changes. A disabled key refuses every operation but GetPublicKey with `CONFLICT` until it is enabled again. Setting the state or the tags the key has already succeeds and changes nothing. A deleted key can't be changed: undelete it first. A key the platform manages (`platformManaged`) is refused with `FORBIDDEN`, even when the request would change nothing. Needs `kms.key.update` on the key.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"key\":{\"additionalProperties\":false,\"description\":\"The key, by its name, with the state to set (`ENABLED` or `DISABLED`) or the tags to replace its tags with.\",\"properties\":{\"name\":{\"description\":\"The key's resource name.\",\"type\":\"string\"},\"state\":{\"description\":\"Whether the key can be used. A new key is `ENABLED`; UpdateKey sets it to `ENABLED` or `DISABLED`, and DeleteKey makes it `DELETED`.\",\"enum\":[\"ENABLED\",\"DISABLED\",\"DELETED\"],\"type\":\"string\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"}},\"required\":[\"name\"],\"type\":\"object\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the key as the first request left it, instead of changing it again.\",\"type\":\"string\"},\"updateMask\":{\"description\":\"The fields to change: `state`, `tags`, or both. `*` is both.\\n\\nField names in camel case, separated by commas, such as `sizeGib,tags`.\",\"type\":\"string\"}},\"required\":[\"key\",\"updateMask\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
@@ -86,7 +86,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "kms_delete_key",
         title: "Delete key",
-        description: "Deletes a key: it becomes `DELETED` at once, refuses every operation but GetPublicKey, and its material is destroyed at `purgeTime`, after `destroyDelay`. Until then UndeleteKey restores it, disabled. After it, nothing it encrypted can ever be decrypted again. Deleting a deleted key succeeds and changes nothing. A key the platform manages is refused with `FORBIDDEN`, deleted or not. Needs `kms.key.delete` on the project.",
+        description: "Deletes a key: it becomes `DELETED` at once, refuses every operation but GetPublicKey, and its material is destroyed at `purgeTime`, after `destroyDelay`. Until then UndeleteKey restores it, disabled. After it, nothing it encrypted can ever be decrypted again. Deleting a deleted key succeeds and changes nothing. A key the platform manages is refused with `FORBIDDEN`, deleted or not. Needs `kms.key.delete` on the key.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"destroyDelay\":{\"description\":\"How long until the key's material is destroyed: whole days, from 1 to 90; 30 days when unset.\\n\\nSeconds with an `s`, such as `30s`.\",\"type\":\"string\"},\"name\":{\"description\":\"The key to delete.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the key as the first request left it.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
@@ -96,7 +96,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "kms_undelete_key",
         title: "Undelete key",
-        description: "Restores a deleted key whose material isn't destroyed yet: it becomes `DISABLED`, to be enabled with UpdateKey. Refused with `CONFLICT` for a key that isn't deleted, or whose `purgeTime` has passed, and with `FORBIDDEN` for a key the platform manages. Needs `kms.key.undelete` on the project, which `kms.key.delete` doesn't include.",
+        description: "Restores a deleted key whose material isn't destroyed yet: it becomes `DISABLED`, to be enabled with UpdateKey. Refused with `CONFLICT` for a key that isn't deleted, or whose `purgeTime` has passed, and with `FORBIDDEN` for a key the platform manages. Needs `kms.key.undelete` on the key, which `kms.key.delete` doesn't include.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The deleted key to restore.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the key as the first request left it, instead of answering `CONFLICT`.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
@@ -106,7 +106,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "kms_rotate_key",
         title: "Rotate key",
-        description: "Adds a new version to a key and makes it the primary: new ciphertexts and signatures use it, and every earlier version still decrypts and its public key stays readable. Refused with `CONFLICT` for a key that isn't enabled, and with `FORBIDDEN` for a key the platform manages. Needs `kms.key.rotate` on the project.",
+        description: "Adds a new version to a key and makes it the primary: new ciphertexts and signatures use it, and every earlier version still decrypts and its public key stays readable. Refused with `CONFLICT` for a key that isn't enabled, and with `FORBIDDEN` for a key the platform manages. Needs `kms.key.rotate` on the key.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The key to rotate.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the key as the first request left it, instead of adding another version.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
@@ -116,7 +116,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "kms_retire_encryption_context",
         title: "Retire encryption context",
-        description: "Retires an encryption context on a key the platform manages, for good: from then on every zone refuses Encrypt, Decrypt and GenerateDataKey under exactly that context, and the making, renewal and use of a grant constrained to it, each with `FORBIDDEN`. A ciphertext made under it, wherever a copy of it is kept, never decrypts again. Only the platform retires a context: the storage service retires a deleted volume's `volume` context. Retiring a context already retired succeeds and changes nothing. Refused with `FORBIDDEN` for a key the platform doesn't manage and for anyone but a platform service agent, and with `BAD_REQUEST` for an empty context. Needs `kms.key.retire_context` on the project, which no customer role holds.\n\nThis can't be undone. A ciphertext made under the context never decrypts again, wherever a copy of it is kept.",
+        description: "Retires an encryption context on a key the platform manages, for good: from then on every zone refuses Encrypt, Decrypt and GenerateDataKey under exactly that context, and the making, renewal and use of a grant constrained to it, each with `FORBIDDEN`. A ciphertext made under it, wherever a copy of it is kept, never decrypts again. Only the platform retires a context: the storage service retires a deleted volume's `volume` context. Retiring a context already retired succeeds and changes nothing. Refused with `FORBIDDEN` for a key the platform doesn't manage and for anyone but a platform service agent, and with `BAD_REQUEST` for an empty context. Needs `kms.key.retire_context` on the key, which no customer role holds.\n\nThis can't be undone. A ciphertext made under the context never decrypts again, wherever a copy of it is kept.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"encryptionContext\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"The encryption context to retire, exactly: at least one pair.\",\"type\":\"object\"},\"name\":{\"description\":\"The platform-managed key to retire the context on.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the key as the first request left it.\",\"type\":\"string\"}},\"required\":[\"name\",\"encryptionContext\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: true,
@@ -126,7 +126,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "kms_encrypt",
         title: "Encrypt",
-        description: "Encrypts up to 64 KiB with an `ENCRYPT_DECRYPT` key's primary version, bound to the encryption context. For more data, encrypt it yourself with a data key from GenerateDataKey. Refused with `CONFLICT` for a key that isn't enabled, with `BAD_REQUEST` for a signing key, and with `FORBIDDEN` under a context retired on the key. Needs `kms.key.encrypt` on the project.",
+        description: "Encrypts up to 64 KiB with an `ENCRYPT_DECRYPT` key's primary version, bound to the encryption context. For more data, encrypt it yourself with a data key from GenerateDataKey. Refused with `CONFLICT` for a key that isn't enabled, with `BAD_REQUEST` for a signing key, and with `FORBIDDEN` under a context retired on the key. Needs `kms.key.encrypt` on the key.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"encryptionContext\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Pairs bound into the ciphertext, which Decrypt must be given again, exactly. They aren't secret: the audit log records them. At most 16 pairs, each key and value 1 to 256 bytes.\",\"type\":\"object\"},\"name\":{\"description\":\"The `ENCRYPT_DECRYPT` key to encrypt with.\",\"type\":\"string\"},\"plaintext\":{\"contentEncoding\":\"base64\",\"description\":\"The data to encrypt, at most 64 KiB.\",\"type\":\"string\"}},\"required\":[\"name\",\"plaintext\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
@@ -136,7 +136,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "kms_decrypt",
         title: "Decrypt",
-        description: "Decrypts a ciphertext Encrypt or GenerateDataKey made with this key, given the same encryption context. Refused with `BAD_REQUEST` for a ciphertext that doesn't decrypt under this key and context, with `CONFLICT` for a key that isn't enabled, and with `FORBIDDEN` under a context retired on the key, whatever the ciphertext. Needs `kms.key.decrypt` on the project.",
+        description: "Decrypts a ciphertext Encrypt or GenerateDataKey made with this key, given the same encryption context. Refused with `BAD_REQUEST` for a ciphertext that doesn't decrypt under this key and context, with `CONFLICT` for a key that isn't enabled, and with `FORBIDDEN` under a context retired on the key, whatever the ciphertext. Needs `kms.key.decrypt` on the key.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"ciphertext\":{\"contentEncoding\":\"base64\",\"description\":\"What Encrypt or GenerateDataKey returned as `ciphertext`.\",\"type\":\"string\"},\"encryptionContext\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"The encryption context the ciphertext was made with.\",\"type\":\"object\"},\"name\":{\"description\":\"The key the ciphertext was made with.\",\"type\":\"string\"}},\"required\":[\"name\",\"ciphertext\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
@@ -146,7 +146,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "kms_generate_data_key",
         title: "Generate data key",
-        description: "Returns a new random 256-bit data key, in plaintext and encrypted under an `ENCRYPT_DECRYPT` key's primary version with the encryption context. Encrypt your data with the plaintext, keep only the ciphertext beside it, and recover the data key with Decrypt when you need it. Refused with `FORBIDDEN` under a context retired on the key. Needs `kms.key.generate_data_key` on the project.",
+        description: "Returns a new random 256-bit data key, in plaintext and encrypted under an `ENCRYPT_DECRYPT` key's primary version with the encryption context. Encrypt your data with the plaintext, keep only the ciphertext beside it, and recover the data key with Decrypt when you need it. Refused with `FORBIDDEN` under a context retired on the key. Needs `kms.key.generate_data_key` on the key.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"encryptionContext\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Pairs bound into the data key's ciphertext, as Encrypt's.\",\"type\":\"object\"},\"name\":{\"description\":\"The `ENCRYPT_DECRYPT` key to encrypt the data key with.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
@@ -156,7 +156,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "kms_sign",
         title: "Sign",
-        description: "Signs up to 64 KiB with a signing key's primary version, or the version `keyVersion` names. ECDSA hashes the data with SHA-256 itself: send the data, not a digest. Refused with `CONFLICT` for a key that isn't enabled, and with `BAD_REQUEST` for an `ENCRYPT_DECRYPT` key. Needs `kms.key.sign` on the project.",
+        description: "Signs up to 64 KiB with a signing key's primary version, or the version `keyVersion` names. ECDSA hashes the data with SHA-256 itself: send the data, not a digest. Refused with `CONFLICT` for a key that isn't enabled, and with `BAD_REQUEST` for an `ENCRYPT_DECRYPT` key. Needs `kms.key.sign` on the key.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"data\":{\"contentEncoding\":\"base64\",\"description\":\"The data to sign, at most 64 KiB.\",\"type\":\"string\"},\"keyVersion\":{\"description\":\"The full name of the version of `name` to sign with, `//kms.origincloudapis.eu/{name}/versions/{version}`. Without it, the key's primary version signs. Name it when the signature's verifiers must know the version before the signature exists, for example a token whose header names its key: the primary can change between reading it and signing. Refused with `BAD_REQUEST` for a version of another key or a destroyed version.\",\"type\":\"string\"},\"name\":{\"description\":\"The signing key to sign with.\",\"type\":\"string\"}},\"required\":[\"name\",\"data\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
@@ -166,7 +166,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "kms_get_public_key",
         title: "Get public key",
-        description: "Returns a signing key version's public key, to verify its signatures with. Answered for a disabled or deleted key too, until its material is destroyed. Refused with `BAD_REQUEST` for an `ENCRYPT_DECRYPT` key. Needs `kms.key.get_public_key` on the project.",
+        description: "Returns a signing key version's public key, to verify its signatures with. Answered for a disabled or deleted key too, until its material is destroyed. Refused with `BAD_REQUEST` for an `ENCRYPT_DECRYPT` key. Needs `kms.key.get_public_key` on the key.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The public key to return: a key version's name followed by `/publicKey`.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
