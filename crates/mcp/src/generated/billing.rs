@@ -136,6 +136,20 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         effect: Effect::Read,
     },
     ToolDef {
+        name: "billing_list_credits",
+        title: "List credits",
+        description: "Lists a billing account's credits, revoked and expired ones included, oldest first, each with what the closed months have used of it. Needs `admin.credit.list` on the organization.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most credits to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The billing account, `organizations/{organization}/billingAccounts/{billing_account}`.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "billing_get_credit",
+        title: "Get credit",
+        description: "Returns one of a billing account's credits. Needs `admin.credit.get` on the organization.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The credit to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
         name: "billing_list_legal_acceptances",
         title: "List legal acceptances",
         description: "Lists a billing account's acceptances, the latest first. Needs `admin.billing_account.get` on the organization.",
@@ -274,6 +288,8 @@ pub(crate) async fn call(
                 query_billing_account_cost(client, arguments).await
             }
             "billing_query_project_usage" => query_project_usage(client, arguments).await,
+            "billing_list_credits" => list_credits(client, arguments).await,
+            "billing_get_credit" => get_credit(client, arguments).await,
             "billing_list_legal_acceptances" => {
                 list_legal_acceptances(client, arguments).await
             }
@@ -495,6 +511,28 @@ async fn query_project_usage(
     )?;
     let response = ::origincloud_billing::v1beta1::CostClient::new(client)
         .query_project_usage(request)
+        .await?;
+    reply(&response)
+}
+async fn list_credits(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_billing::v1beta1::ListCreditsRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_billing::v1beta1::CreditClient::new(client)
+        .list_credits(request)
+        .await?;
+    reply(&response)
+}
+async fn get_credit(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_billing::v1beta1::GetCreditRequest = request(arguments)?;
+    let response = ::origincloud_billing::v1beta1::CreditClient::new(client)
+        .get_credit(request)
         .await?;
     reply(&response)
 }
