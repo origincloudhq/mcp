@@ -57,8 +57,11 @@ MCP tools.
   email address or a display name. A catalog entry is one too:
   `//pvs.origincloudapis.eu/storageClasses/gp1`, not `gp1`.
 - A member is an IAM full name: a user,
-  `//iam.origincloudapis.eu/users/{user}`; a service account,
-  `//iam.origincloudapis.eu/organizations/{organization}/serviceAccounts/{service_account}`;
+  `//iam.origincloudapis.eu/users/{user}`; a service account, of an
+  organization or a project,
+  `//iam.origincloudapis.eu/organizations/{organization}/serviceAccounts/{service_account}`
+  or
+  `//iam.origincloudapis.eu/projects/{project}/serviceAccounts/{service_account}`;
   a service agent, `//iam.origincloudapis.eu/serviceAgents/{service_agent}`.
   Find a user's by the email address their account verified with IAM's
   `LookupUser` (`users:lookup`), which needs `iam.role.assign` in the
