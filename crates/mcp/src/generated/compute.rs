@@ -29,7 +29,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "compute_list_image_families",
         title: "List image families",
-        description: "Lists every image family, including those no longer offered: check `available` before launching from one.",
+        description: "Lists every image family, including those no longer offered: check `available` before launching from one. Leaves out each family's `configSchemas`, for size: `GetImageFamily` returns them.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}",
         effect: Effect::Read,
     },
