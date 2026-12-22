@@ -498,6 +498,51 @@ mod tests {
         );
     }
 
+    /// A `google.protobuf.Struct` is a JSON object whose fields the API
+    /// leaves open: the input schema takes any object there, and the
+    /// method still gets its tool.
+    #[test]
+    fn a_struct_is_any_object() {
+        let dir = api(
+            "configs/v1/configs.proto",
+            r#"
+            syntax = "proto3";
+            package origincloud.configs.v1;
+            import "google/api/annotations.proto";
+            import "google/protobuf/struct.proto";
+            // Configs.
+            service ConfigService {
+              // Keeps one.
+              rpc KeepConfig(KeepConfigRequest) returns (KeepConfigRequest) {
+                option (google.api.http) = {post: "/v1/configs" body: "*"};
+              }
+            }
+            message KeepConfigRequest {
+              // What the config holds.
+              google.protobuf.Struct config = 1;
+            }
+            "#,
+        );
+        let (pool, fds) = compile(dir.path(), fixtures()).unwrap();
+        let comments = docs::Comments::new(&fds);
+        let generated = tools::generate(
+            &pool,
+            &comments,
+            &policy::Policy::default(),
+            "origincloud.configs.v1",
+            None,
+        )
+        .unwrap();
+        assert!(generated.skipped.is_empty(), "{:?}", generated.skipped);
+        assert!(
+            generated.code.contains(
+                r#"\"config\":{\"description\":\"What the config holds.\",\"type\":\"object\"}"#
+            ),
+            "{}",
+            generated.code
+        );
+    }
+
     /// A message with an `update_mask` inside the request, such as each
     /// change of a batch, is an update: its resource is named by its
     /// identifier, leaves out its immutable fields, requires nothing else,
