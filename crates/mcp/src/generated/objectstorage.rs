@@ -69,6 +69,23 @@ pub(crate) static TOOLS: &[ToolDef] = &[
             idempotent: true,
         },
     },
+    ToolDef {
+        name: "objectstorage_get_bucket_versioning",
+        title: "Get bucket versioning",
+        description: "Returns a bucket's versioning, read from the bucket's storage at the time of the call: the same state S3's `GetBucketVersioning` (`GET /{bucket}?versioning`) reports, whichever of the two set it. Needs `objectstorage.bucket.get_versioning` on the bucket, the permission S3's `GetBucketVersioning` needs. A bucket that doesn't exist, or was deleted, is refused with `NOT_FOUND`. If the bucket's storage can't be asked now, the call is refused with `UNAVAILABLE`, to be retried.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The versioning to return, `projects/{project}/regions/{region}/buckets/{bucket}/versioning`.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "objectstorage_set_bucket_versioning",
+        title: "Set bucket versioning",
+        description: "Turns a bucket's versioning on (`ENABLED`) or pauses it (`SUSPENDED`), and returns the versioning as it stands after, as S3's `PutBucketVersioning` (`PUT /{bucket}?versioning`) does: the two set the same state, and either reads what the other set. Setting the state the bucket has already succeeds and changes nothing. A bucket can't go back to `UNVERSIONED` once versioning was enabled: `UNVERSIONED` and `STATUS_UNSPECIFIED` are refused with `BAD_REQUEST`.\n\nA bucket that doesn't exist, or was deleted, is refused with `NOT_FOUND`. A bucket the platform blocked for abuse (`blocked`) is refused with `FAILED_PRECONDITION`. A bucket whose storage is still being set up (`CREATING`), or whose storage can't be asked now, is refused with `UNAVAILABLE`, to be retried. Needs `objectstorage.bucket.set_versioning` on the bucket, the permission S3's `PutBucketVersioning` needs.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The versioning to set, `projects/{project}/regions/{region}/buckets/{bucket}/versioning`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the versioning as the first request left it instead of setting it again.\",\"type\":\"string\"},\"status\":{\"description\":\"`ENABLED` to keep every object's earlier versions, `SUSPENDED` to stop keeping new ones. `UNVERSIONED` and `STATUS_UNSPECIFIED` are refused with `BAD_REQUEST`.\",\"enum\":[\"UNVERSIONED\",\"ENABLED\",\"SUSPENDED\"],\"type\":\"string\"}},\"required\":[\"name\",\"status\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
 ];
 /// Calls the tool `name` with `arguments`; `None` when it isn't one of these.
 pub(crate) async fn call(
@@ -90,6 +107,12 @@ pub(crate) async fn call(
             }
             "objectstorage_set_bucket_website" => {
                 set_bucket_website(client, arguments).await
+            }
+            "objectstorage_get_bucket_versioning" => {
+                get_bucket_versioning(client, arguments).await
+            }
+            "objectstorage_set_bucket_versioning" => {
+                set_bucket_versioning(client, arguments).await
             }
             _ => return None,
         },
@@ -176,6 +199,30 @@ async fn set_bucket_website(
     )?;
     let response = ::origincloud_objectstorage::v1beta1::ObjectStorageClient::new(client)
         .set_bucket_website(request)
+        .await?;
+    reply(&response)
+}
+async fn get_bucket_versioning(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_objectstorage::v1beta1::GetBucketVersioningRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_objectstorage::v1beta1::ObjectStorageClient::new(client)
+        .get_bucket_versioning(request)
+        .await?;
+    reply(&response)
+}
+async fn set_bucket_versioning(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_objectstorage::v1beta1::SetBucketVersioningRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_objectstorage::v1beta1::ObjectStorageClient::new(client)
+        .set_bucket_versioning(request)
         .await?;
     reply(&response)
 }

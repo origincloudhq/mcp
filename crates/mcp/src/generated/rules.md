@@ -9,13 +9,13 @@ MCP tools.
   profiles, or the credentials the environment holds (`ORIGINCLOUD_*`
   variables, a CI job's identity). Use the profile the user names; don't
   switch profiles or log in as someone else on your own.
-- Never print, log, echo or write a token, client secret or private key:
+- Never print, log, echo or write a token, secret or private key:
   not in a reply, a command's output you show, a file, a commit or a
   configuration file. Don't ask the user to paste one into the
   conversation. A configuration you write names a profile or an
   environment variable, never a credential.
-- A call that answers with a credential (a service account's secret, a
-  generated private key) is the user's to run: tell them the command and
+- A call that answers with a credential (an HMAC key's secret, a service
+  account key's private key) is the user's to run: tell them the command and
   where its output should go, and don't read the output yourself.
 
 ## Read before you change
