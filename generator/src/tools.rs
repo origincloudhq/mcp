@@ -53,6 +53,9 @@ use crate::policy::Policy;
 use crate::resources::Resources;
 
 const TIMESTAMP: &str = "google.protobuf.Timestamp";
+/// A JSON object whose fields the API leaves open, such as an image
+/// family's configuration.
+const STRUCT: &str = "google.protobuf.Struct";
 /// The response of a method answering with a file rather than JSON.
 const HTTP_BODY: &str = "google.api.HttpBody";
 
@@ -825,6 +828,7 @@ fn value_schema(
                 "description": "Field names in camel case, separated by commas, such as `sizeGib,tags`.",
             }),
             EMPTY => json!({ "type": "object", "additionalProperties": false }),
+            STRUCT => json!({ "type": "object" }),
             name if name.starts_with("google.protobuf.") => {
                 return Err(format!("{path}: the type {name} isn't supported"));
             }
