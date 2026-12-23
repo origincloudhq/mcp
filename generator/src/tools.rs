@@ -56,6 +56,8 @@ const TIMESTAMP: &str = "google.protobuf.Timestamp";
 /// A JSON object whose fields the API leaves open, such as an image
 /// family's configuration.
 const STRUCT: &str = "google.protobuf.Struct";
+/// Any JSON value.
+const VALUE: &str = "google.protobuf.Value";
 /// The response of a method answering with a file rather than JSON.
 const HTTP_BODY: &str = "google.api.HttpBody";
 
@@ -829,6 +831,7 @@ fn value_schema(
             }),
             EMPTY => json!({ "type": "object", "additionalProperties": false }),
             STRUCT => json!({ "type": "object" }),
+            VALUE => json!({}),
             name if name.starts_with("google.protobuf.") => {
                 return Err(format!("{path}: the type {name} isn't supported"));
             }
