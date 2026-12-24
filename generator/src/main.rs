@@ -499,10 +499,11 @@ mod tests {
     }
 
     /// A `google.protobuf.Struct` is a JSON object whose fields the API
-    /// leaves open: the input schema takes any object there, and the
-    /// method still gets its tool.
+    /// leaves open, a `google.protobuf.Value` any JSON value: the input
+    /// schema takes any object in the one and constrains no type in the
+    /// other, and the method still gets its tool.
     #[test]
-    fn a_struct_is_any_object() {
+    fn a_struct_is_any_object_and_a_value_any_json() {
         let dir = api(
             "configs/v1/configs.proto",
             r#"
@@ -520,6 +521,8 @@ mod tests {
             message KeepConfigRequest {
               // What the config holds.
               google.protobuf.Struct config = 1;
+              // What one key holds.
+              google.protobuf.Value setting = 2;
             }
             "#,
         );
@@ -538,6 +541,13 @@ mod tests {
             generated.code.contains(
                 r#"\"config\":{\"description\":\"What the config holds.\",\"type\":\"object\"}"#
             ),
+            "{}",
+            generated.code
+        );
+        assert!(
+            generated
+                .code
+                .contains(r#"\"setting\":{\"description\":\"What one key holds.\"}"#),
             "{}",
             generated.code
         );

@@ -554,3 +554,90 @@ async fn a_full_name_is_taken_wherever_a_name_is() {
         ]
     );
 }
+
+/// An image family's configuration is a `google.protobuf.Struct`: every
+/// tool that launches with one takes any object there, and sends it on as
+/// it was given, nested objects, lists and all.
+#[tokio::test]
+async fn an_image_config_is_taken_as_an_object_and_sent_as_given() {
+    let api = Api::start(|_| Response::json(operation("op-1", true, json!({})))).await;
+    let agent = api.connect(Options::default()).await;
+    let config = json!({
+        "cluster": { "name": "edge", "labels": ["a", "b"], "nodes": [{ "taints": {} }] },
+        "debug": false,
+        "motd": "",
+        "proxy": null,
+        "ratio": 0.5,
+    });
+    let tools = agent.tools().await;
+
+    let data = |extra: Value| {
+        let mut data = json!({ "instanceType": "std-1", "imageConfig": config });
+        data.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        data
+    };
+
+    // Each tool's call, and where its arguments and the body it sends hold
+    // the configuration: the HTTP binding sends the instance and the
+    // template as the body, and the other requests whole.
+    for (tool, arguments, argument, sent) in [
+        (
+            "compute_launch_instance",
+            json!({ "parent": "projects/p/zones/z", "launchTemplateData": data(json!({})) }),
+            "/launchTemplateData/imageConfig",
+            "/launchTemplateData/imageConfig",
+        ),
+        (
+            "compute_create_instance",
+            json!({
+                "parent": "projects/p/zones/z",
+                "instance": data(json!({ "networkInterfaces": ["primary"] })),
+            }),
+            "/instance/imageConfig",
+            "/imageConfig",
+        ),
+        (
+            "compute_create_launch_template",
+            json!({
+                "parent": "projects/p",
+                "launchTemplate": { "launchTemplateData": data(json!({})) },
+            }),
+            "/launchTemplate/launchTemplateData/imageConfig",
+            "/launchTemplateData/imageConfig",
+        ),
+        (
+            "compute_create_launch_template_version",
+            json!({
+                "name": "projects/p/launchTemplates/t",
+                "launchTemplateData": data(json!({})),
+            }),
+            "/launchTemplateData/imageConfig",
+            "/launchTemplateData/imageConfig",
+        ),
+    ] {
+        let listed = tools.iter().find(|t| t.name == tool).expect(tool);
+        let schema = Value::Object((*listed.input_schema).clone());
+        let path = argument.replace('/', "/properties/");
+        let field = schema.pointer(&path).expect(&path);
+        assert_eq!(field["type"], "object", "{tool}: {field}");
+        assert!(field.get("properties").is_none(), "{tool}: {field}");
+        assert!(
+            field.get("additionalProperties").is_none(),
+            "{tool}: {field}"
+        );
+        let description = field["description"].as_str().unwrap_or_default();
+        assert!(
+            description.contains("GetImageFamily"),
+            "{tool}: {description}"
+        );
+
+        let before = api.received().len();
+        let result = agent.call(tool, arguments).await;
+        let received = api.received();
+        assert_eq!(received.len(), before + 1, "{tool}: {result:?}");
+        let body: Value = serde_json::from_slice(&received[before].body).unwrap();
+        assert_eq!(body.pointer(sent), Some(&config), "{tool}: {body}");
+    }
+}
