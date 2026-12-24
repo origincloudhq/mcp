@@ -89,6 +89,20 @@ verb = "grow"
 consequence = "A volume never shrinks back, and its larger size is charged."
 
 [[one_way]]
+service = "kubernetes"
+method = "UpdateCluster"
+field = "cluster.kubernetes_version"
+verb = "upgrade"
+consequence = "The control plane can't go back to the earlier version."
+
+[[one_way]]
+service = "kubernetes"
+method = "UpdateNodePool"
+field = "node_pool.kubernetes_version"
+verb = "upgrade"
+consequence = "The nodes are replaced and can't go back to the earlier version."
+
+[[one_way]]
 service = "secretmanager"
 method = "DestroySecretVersion"
 verb = "destroy"

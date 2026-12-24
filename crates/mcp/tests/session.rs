@@ -384,6 +384,28 @@ async fn managed_kubernetes_cluster_tools_are_offered() {
 }
 
 #[tokio::test]
+async fn only_a_version_change_of_a_cluster_or_node_pool_cant_be_undone() {
+    let api = Api::start(pvs).await;
+    let tools = api.connect(Options::default()).await.tools().await;
+    for (name, field) in [
+        ("kubernetes_update_cluster", "cluster.kubernetesVersion"),
+        ("kubernetes_update_node_pool", "nodePool.kubernetesVersion"),
+    ] {
+        let tool = tools.iter().find(|t| t.name == name).unwrap();
+        let hints = tool.annotations.clone().unwrap_or_default();
+        assert_eq!(hints.destructive_hint, Some(true), "{name}");
+        // The hint is the tool's; the description tells the agent which
+        // change to ask before, and names no other.
+        let description = tool.description.as_deref().unwrap_or_default();
+        let warning = format!("Setting `{field}` can't be undone.");
+        assert!(description.contains(&warning), "{name}: {description}");
+        // No other field of the change is marked.
+        let marked = description.matches("Setting `").count();
+        assert_eq!(marked, 1, "{name}: {description}");
+    }
+}
+
+#[tokio::test]
 async fn toolsets_select_what_is_exposed() {
     let api = Api::start(pvs).await;
     let agent = api
