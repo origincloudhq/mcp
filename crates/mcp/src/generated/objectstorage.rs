@@ -23,7 +23,7 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         name: "objectstorage_create_bucket",
         title: "Create bucket",
         description: "Creates a bucket, empty, under the name the caller gives in `bucketId`. A name that breaks a naming rule is refused with `BAD_REQUEST` naming the rule. A name that a bucket of the region has, in any project, is refused with `CONFLICT`, and so is a name held after its bucket was deleted less than 30 days ago, unless the bucket was the caller's own project's. Needs `objectstorage.bucket.create` on the project.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"bucket\":{\"additionalProperties\":false,\"description\":\"The bucket to create: optionally its tags.\",\"properties\":{\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"}},\"type\":\"object\"},\"bucketId\":{\"description\":\"The name of the bucket, the last segment of its resource name and the name S3 clients address it by, such as `billing-exports`. It follows S3's naming rules:\\n\\n- 3 to 63 characters; - lowercase letters, digits, hyphens (`-`) and periods (`.`) only; - it starts and ends with a letter or a digit; - no two periods next to each other; - not shaped like an IPv4 address (four numbers joined by periods); - it doesn't start with `xn--`, `sthree-` or `amzn-s3-demo-`, and doesn't end with `-s3alias`, `--ol-s3` or `--x-s3`, which S3 reserves.\\n\\nSome names are reserved, because a bucket's name becomes a host name under Origin's domain:\\n\\n- a name that contains `origincloud` once its hyphens and periods are removed, such as `origincloud-prod` or `origin-cloud.backups`; - `www`, `api`, `admin`, `status`, `support`, `billing`, `console`, `s3` and `objectstorage`.\\n\\nA name that breaks a rule, or is reserved, is refused with `BAD_REQUEST` naming the rule.\\n\\nThe name is unique among all buckets of the region, in every project. A name another bucket of the region has is refused with `CONFLICT`. A deleted bucket's name is held for 30 days after the delete: during that time it is refused with `CONFLICT` to every project but the one that owned the bucket, which can take it again at once. After 30 days anyone can take it. The name can't be changed.\",\"type\":\"string\"},\"parent\":{\"description\":\"The project and region to create the bucket in, `projects/{project}/regions/{region}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the bucket the first request created, as it was then, instead of answering `CONFLICT`.\",\"type\":\"string\"}},\"required\":[\"parent\",\"bucketId\",\"bucket\"],\"type\":\"object\"}",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"bucket\":{\"additionalProperties\":false,\"description\":\"The bucket to create: optionally its tags, and `objectLockEnabled` to create it with object lock, which can't be changed later.\",\"properties\":{\"objectLockEnabled\":{\"description\":\"Whether the bucket has object lock, which keeps object versions from being deleted or overwritten while a retention holds them. Set when the bucket is created, and never changed after: a bucket without it can't be given it, nor one with it lose it. A bucket with object lock has versioning enabled from the start, and it can't be suspended.\",\"type\":\"boolean\"},\"tags\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Labels of your own, at most 50. The `origin:name` tag is the name the console shows.\",\"type\":\"object\"}},\"type\":\"object\"},\"bucketId\":{\"description\":\"The name of the bucket, the last segment of its resource name and the name S3 clients address it by, such as `billing-exports`. It follows S3's naming rules:\\n\\n- 3 to 63 characters; - lowercase letters, digits, hyphens (`-`) and periods (`.`) only; - it starts and ends with a letter or a digit; - no two periods next to each other; - not shaped like an IPv4 address (four numbers joined by periods); - it doesn't start with `xn--`, `sthree-` or `amzn-s3-demo-`, and doesn't end with `-s3alias`, `--ol-s3` or `--x-s3`, which S3 reserves.\\n\\nSome names are reserved, because a bucket's name becomes a host name under Origin's domain:\\n\\n- a name that contains `origincloud` once its hyphens and periods are removed, such as `origincloud-prod` or `origin-cloud.backups`; - `www`, `api`, `admin`, `status`, `support`, `billing`, `console`, `s3` and `objectstorage`.\\n\\nA name that breaks a rule, or is reserved, is refused with `BAD_REQUEST` naming the rule.\\n\\nThe name is unique among all buckets of the region, in every project. A name another bucket of the region has is refused with `CONFLICT`. A deleted bucket's name is held for 30 days after the delete: during that time it is refused with `CONFLICT` to every project but the one that owned the bucket, which can take it again at once. After 30 days anyone can take it. The name can't be changed.\",\"type\":\"string\"},\"parent\":{\"description\":\"The project and region to create the bucket in, `projects/{project}/regions/{region}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the bucket the first request created, as it was then, instead of answering `CONFLICT`.\",\"type\":\"string\"}},\"required\":[\"parent\",\"bucketId\",\"bucket\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
             idempotent: true,
@@ -86,6 +86,23 @@ pub(crate) static TOOLS: &[ToolDef] = &[
             idempotent: true,
         },
     },
+    ToolDef {
+        name: "objectstorage_get_bucket_default_retention",
+        title: "Get bucket default retention",
+        description: "Returns the default retention of a bucket with object lock, read from the bucket's storage at the time of the call. `mode` is `MODE_UNSPECIFIED` and `days` and `years` are unset when it has none, as for a bucket without object lock. Needs `objectstorage.bucket.get_default_retention` on the bucket. A bucket that doesn't exist, or was deleted, is refused with `NOT_FOUND`. If the bucket's storage can't be asked now, the call is refused with `UNAVAILABLE`, to be retried.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The default retention to return, `projects/{project}/regions/{region}/buckets/{bucket}/defaultRetention`.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "objectstorage_set_bucket_default_retention",
+        title: "Set bucket default retention",
+        description: "Sets the default retention of a bucket with object lock, or removes it, and returns it as it stands after. Give `mode` and one of `days` and `years` to set it, or none of the three to remove it. It replaces the one the bucket had. Setting what the bucket has already succeeds and changes nothing.\n\nA default retention applies to the object versions written after it was set. Versions written before keep the retention they have, or have none: changing or removing the default doesn't shorten, extend or lift it.\n\nA bucket created without object lock is refused with `FAILED_PRECONDITION`: object lock can only be enabled when a bucket is created. So is a bucket the platform blocked for abuse (`blocked`). A mode without a period, a period without a mode, both `days` and `years`, and a period below 1 or above the maximum are refused with `BAD_REQUEST`. A bucket that doesn't exist, or was deleted, is refused with `NOT_FOUND`. A bucket whose storage is still being set up (`CREATING`), or whose storage can't be asked now, is refused with `UNAVAILABLE`, to be retried. Needs `objectstorage.bucket.set_default_retention` on the bucket, a permission of its own.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"days\":{\"description\":\"How many days to retain a version from its write, 1 to 36500. Can't be set together with `years`.\",\"type\":\"integer\"},\"mode\":{\"description\":\"How firmly the retention holds. Required with `days` or `years`; unset, with neither of them, removes the bucket's default retention.\",\"enum\":[\"GOVERNANCE\",\"COMPLIANCE\"],\"type\":\"string\"},\"name\":{\"description\":\"The default retention to set or remove, `projects/{project}/regions/{region}/buckets/{bucket}/defaultRetention`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id within a day returns the default retention as the first request left it instead of setting it again.\",\"type\":\"string\"},\"years\":{\"description\":\"How many years to retain a version from its write, 1 to 100. Can't be set together with `days`.\",\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
 ];
 /// Calls the tool `name` with `arguments`; `None` when it isn't one of these.
 pub(crate) async fn call(
@@ -113,6 +130,12 @@ pub(crate) async fn call(
             }
             "objectstorage_set_bucket_versioning" => {
                 set_bucket_versioning(client, arguments).await
+            }
+            "objectstorage_get_bucket_default_retention" => {
+                get_bucket_default_retention(client, arguments).await
+            }
+            "objectstorage_set_bucket_default_retention" => {
+                set_bucket_default_retention(client, arguments).await
             }
             _ => return None,
         },
@@ -223,6 +246,30 @@ async fn set_bucket_versioning(
     )?;
     let response = ::origincloud_objectstorage::v1beta1::ObjectStorageClient::new(client)
         .set_bucket_versioning(request)
+        .await?;
+    reply(&response)
+}
+async fn get_bucket_default_retention(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_objectstorage::v1beta1::GetBucketDefaultRetentionRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_objectstorage::v1beta1::ObjectStorageClient::new(client)
+        .get_bucket_default_retention(request)
+        .await?;
+    reply(&response)
+}
+async fn set_bucket_default_retention(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_objectstorage::v1beta1::SetBucketDefaultRetentionRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_objectstorage::v1beta1::ObjectStorageClient::new(client)
+        .set_bucket_default_retention(request)
         .await?;
     reply(&response)
 }
