@@ -8,14 +8,14 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "compute_get_instance_type",
         title: "Get instance type",
-        description: "Returns an instance type.",
+        description: "Returns an instance type by name, a retired one too, with `available` false: an instance launched as a type that has since been retired resolves its size here.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The type to return, `instanceTypes/{instance_type}`.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
         effect: Effect::Read,
     },
     ToolDef {
         name: "compute_list_instance_types",
         title: "List instance types",
-        description: "Lists every instance type, including those no longer offered, which instances launched as them still report: check `available` before launching as one.",
+        description: "Lists the instance types an instance can be launched as now. A retired type is left out; reach it by name with `GetInstanceType`.",
         input_schema: "{\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}",
         effect: Effect::Read,
     },
