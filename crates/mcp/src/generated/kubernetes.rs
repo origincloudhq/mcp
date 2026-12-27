@@ -111,6 +111,16 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         },
     },
     ToolDef {
+        name: "kubernetes_remove_nodes",
+        title: "Remove nodes",
+        description: "Removes the nodes you name from a node pool, and lowers its `nodeCount` by them: no node is launched in their place. Needs `kubernetes.node_pool.remove_nodes` on the node pool. To lower the count without choosing the nodes, update `nodeCount` instead.\n\nEach node is drained as in any scale-down, and its instance deleted. The node pool is `UPDATING` meanwhile; the operation is done once it is `RUNNING` again with the nodes gone, or failed once it is `FAILED`, or with `FAILED_PRECONDITION` when a node can't be launched, as an update's. Nodes that are being removed already aren't counted again. Nor is one whose instance is already being deleted, or was, for another reason: if it failed, didn't join the cluster, or was deleted outside the node pool, it is still replaced and the count stays. A removal can't be undone; raising the count launches new nodes.\n\nAn instance that isn't a node of the node pool is refused with `BAD_REQUEST`, and none of the nodes is removed. While the node pool is `DELETING` or `FAILED`, or its nodes are being upgraded, the request is refused with `FAILED_PRECONDITION`, and so is one that would leave an autoscaled node pool fewer nodes than its minimum.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `kubernetes_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"instances\":{\"description\":\"The instances of the nodes to remove, at least one, each by its full name, `//compute.origincloudapis.eu/projects/{project}/zones/{zone}/instances/{instance}`. A node's `spec.providerID` in the cluster is `origincloud://projects/{project}/zones/{zone}/instances/{instance}`.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"name\":{\"description\":\"The node pool to remove nodes from.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of removing nodes again.\",\"type\":\"string\"}},\"required\":[\"name\",\"instances\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
         name: "kubernetes_delete_node_pool",
         title: "Delete node pool",
         description: "Deletes a node pool and its nodes' instances, for good. Needs `kubernetes.node_pool.delete` on the node pool. The node pool is `DELETING` at once; the operation is done once it is gone, after which reading it answers `NOT_FOUND`.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `kubernetes_wait_operation` waits for it further.",
@@ -159,6 +169,7 @@ pub(crate) async fn call(
             "kubernetes_create_node_pool" => create_node_pool(client, arguments).await,
             "kubernetes_update_node_pool" => update_node_pool(client, arguments).await,
             "kubernetes_resize_node_pool" => resize_node_pool(client, arguments).await,
+            "kubernetes_remove_nodes" => remove_nodes(client, arguments).await,
             "kubernetes_delete_node_pool" => delete_node_pool(client, arguments).await,
             "kubernetes_get_operation" => get_operation(client, arguments).await,
             "kubernetes_wait_operation" => wait_operation(client, arguments).await,
@@ -307,6 +318,18 @@ async fn resize_node_pool(
     )?;
     let response = ::origincloud_kubernetes::v1beta1::NodePoolClient::new(client)
         .resize_node_pool(request)
+        .await?;
+    finish(response).await
+}
+async fn remove_nodes(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_kubernetes::v1beta1::RemoveNodesRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_kubernetes::v1beta1::NodePoolClient::new(client)
+        .remove_nodes(request)
         .await?;
     finish(response).await
 }
