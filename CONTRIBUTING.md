@@ -89,9 +89,17 @@ service, method and request field (`pvs`, `UpdateVolume`, `volume.size_gib`):
 
 - `[[sensitive]]` marks a read whose answer is secret material that then sits
   in the model's context (`secretmanager`'s `AccessSecretVersion`, a secret's
-  plaintext), with the reason: the tool's description says so, a client sees
+  plaintext, or a boot log in `compute`'s `GetInstanceSerialOutput`), with the
+  reason: the tool's description says so, a client sees
   it as not read-only so that it asks before a call, and a session offers it
   only when `Options::allow_sensitive` is set, never a read-only one.
+
+- `[[guest_output]]` names the `bytes` field of a read's response that a
+  guest wrote (`compute`'s `GetInstanceSerialOutput`): the tool's description
+  and its answer mark it as untrusted content, and the answer gives it as
+  escaped text rather than base64, cut at 256 KiB, without retrying a refused
+  call. Give every method answering with a guest's
+  bytes such an entry.
 
 `[[one_way]]` is the one list of the API's changes that can't be undone,
 for every client that asks before one, not only the tools: the

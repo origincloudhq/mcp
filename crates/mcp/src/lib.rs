@@ -46,12 +46,16 @@
 //!   naming its media type and size, then the file as an embedded resource:
 //!   its bytes in base64, its `mimeType`, and the URL it was read from as
 //!   its `uri`.
+//! - What a guest wrote, such as an instance's serial output, is untrusted
+//!   content: the tool's description and its answer say so, and the bytes
+//!   are text rather than base64, their control and invisible characters and
+//!   what isn't UTF-8 escaped.
 //! - Read-only for a method bound to an HTTP GET and for the operation
 //!   methods; destructive for a delete and for a change the generator's
 //!   table calls one-way (growing a volume); idempotent for a read and for
 //!   a method taking a request id. A read-only session exposes only the
 //!   read-only tools, and refuses the others by name. A read answering with
-//!   secret material (`[[sensitive]]` in the table, a secret's plaintext) is
+//!   secret material (`[[sensitive]]` in the table: a secret's plaintext, or serial output) is
 //!   behind the review gate: not read-only to a client, which asks before a
 //!   call, and exposed only when `Options::allow_sensitive` is set, never by
 //!   a read-only session.
@@ -62,6 +66,7 @@
 //! its table, `generator/tools.toml`, lists the methods without a tool.
 
 mod arguments;
+mod guest;
 mod runtime;
 mod server;
 

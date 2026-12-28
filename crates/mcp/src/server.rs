@@ -20,6 +20,7 @@ use serde_json::{json, Map, Value};
 
 use crate::arguments;
 use crate::generated;
+use crate::guest;
 use crate::runtime::{Effect, File, Reply, ToolDef, ToolError};
 
 /// The tool that tells an agent the session's defaults.
@@ -206,7 +207,7 @@ impl Server {
             .find_map(|t| t.tools.iter().find(|d| d.name == name).map(|d| (t.name, d)));
         match def {
             Some((_, d)) if d.effect == Effect::Sensitive => format!(
-                "{name} returns secret material into the conversation: it is behind the review \
+                "{name} can return secret material into the conversation: it is behind the review \
                  gate, and this server doesn't allow sensitive tools{}",
                 if self.options.read_only {
                     ", being read-only"
@@ -226,12 +227,14 @@ impl Server {
     }
 }
 
-/// A call's result: a message as structured content, or a file as an
+/// A call's result: a message as structured content, one holding a guest's
+/// output after a text saying it is untrusted, or a file as an
 /// embedded resource, its bytes in base64 as MCP carries binary data, after
 /// a text naming its media type and size.
 fn answer(reply: Reply) -> CallToolResult {
     match reply {
         Reply::Message(value) => CallToolResult::structured(value),
+        Reply::GuestOutput { message, field } => guest_output(message, field),
         Reply::File(File {
             uri,
             content_type,
@@ -254,6 +257,21 @@ fn answer(reply: Reply) -> CallToolResult {
             ])
         }
     }
+}
+
+/// A message holding a guest's output: the notice that it is untrusted
+/// before the message as text, and in the structured content, for a client
+/// that shows the model only one of the two.
+fn guest_output(mut message: Value, field: &str) -> CallToolResult {
+    let notice = guest::notice(field);
+    let text = message.to_string();
+    if let Value::Object(fields) = &mut message {
+        fields.insert("untrustedContent".to_owned(), notice.clone().into());
+    }
+    let mut result =
+        CallToolResult::success(vec![ContentBlock::text(notice), ContentBlock::text(text)]);
+    result.structured_content = Some(message);
+    result
 }
 
 /// A failed call's result, which the agent reads.

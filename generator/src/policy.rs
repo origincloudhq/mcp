@@ -1,7 +1,7 @@
 //! The choices the API definitions don't express, from `tools.toml` beside
 //! the generator: methods left without a tool, fields left out of a tool,
-//! fields a tool requires, changes that can't be undone, and reads that
-//! answer with secret material.
+//! fields a tool requires, changes that can't be undone, reads that answer
+//! with secret material, and reads that answer with what a guest wrote.
 
 use std::path::Path;
 
@@ -29,6 +29,10 @@ pub struct Policy {
     /// review gate.
     #[serde(default)]
     pub sensitive: Vec<Sensitive>,
+    /// Reads whose answer holds bytes a guest wrote: untrusted content,
+    /// answered as text.
+    #[serde(default)]
+    pub guest_output: Vec<GuestOutput>,
 }
 
 /// A method left without a tool.
@@ -103,6 +107,16 @@ pub struct Sensitive {
     pub why: String,
 }
 
+/// A read answering with bytes a guest wrote.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GuestOutput {
+    pub service: String,
+    pub method: String,
+    /// The response's `bytes` field holding them.
+    pub field: String,
+}
+
 impl Policy {
     pub fn load(path: &Path) -> Result<Self> {
         let text =
@@ -124,6 +138,15 @@ impl Policy {
             .map(|s| s.why.as_str())
     }
 
+    /// The response field of `method` holding what a guest wrote, when one
+    /// does.
+    pub fn guest_output(&self, service: &str, method: &str) -> Option<&str> {
+        self.guest_output
+            .iter()
+            .find(|g| g.service == service && g.method == method)
+            .map(|g| g.field.as_str())
+    }
+
     pub fn excluded(&self, service: &str, method: &str, field: &str) -> bool {
         self.exclude
             .iter()
@@ -143,8 +166,9 @@ impl Policy {
         })
     }
 
-    /// Every `(service, method, field)` the table names; the field is empty
-    /// for a method left without a tool.
+    /// Every `(service, method, field)` the table names of a request; the
+    /// field is empty for an entry naming a method alone, or a field of its
+    /// response, which the method's generation checks.
     pub fn entries(&self) -> impl Iterator<Item = (&str, &str, &str)> {
         let no_tool = self
             .no_tool
@@ -169,11 +193,16 @@ impl Policy {
             .sensitive
             .iter()
             .map(|s| (s.service.as_str(), s.method.as_str(), ""));
+        let guest_output = self
+            .guest_output
+            .iter()
+            .map(|g| (g.service.as_str(), g.method.as_str(), ""));
         no_tool
             .chain(exclude)
             .chain(require)
             .chain(one_way)
             .chain(sensitive)
+            .chain(guest_output)
     }
 }
 
@@ -219,6 +248,11 @@ mod tests {
             service = "secretmanager"
             method = "AccessSecretVersion"
             why = "v"
+
+            [[guest_output]]
+            service = "compute"
+            method = "GetInstanceSerialOutput"
+            field = "contents"
             "#,
         )
         .unwrap();
@@ -239,7 +273,12 @@ mod tests {
             Some("v")
         );
         assert_eq!(policy.sensitive("pvs", "AccessSecretVersion"), None);
-        assert_eq!(policy.entries().count(), 6);
+        assert_eq!(
+            policy.guest_output("compute", "GetInstanceSerialOutput"),
+            Some("contents")
+        );
+        assert_eq!(policy.guest_output("compute", "GetInstance"), None);
+        assert_eq!(policy.entries().count(), 7);
         // Every entry says why.
         assert!(
             toml::from_str::<Policy>("[[no_tool]]\nservice = \"pvs\"\nmethod = \"X\"\n").is_err()

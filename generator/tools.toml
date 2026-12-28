@@ -60,6 +60,21 @@ service = "secretmanager"
 method = "AccessSecretVersion"
 why = "It returns a secret's plaintext into the conversation, where the model and anything reading the conversation can see it."
 
+[[sensitive]]
+service = "compute"
+method = "GetInstanceSerialOutput"
+why = "A boot log can hold passwords and keys, which enter the conversation, where the model and anything reading the conversation can see them."
+
+# Reads whose answer holds bytes a guest wrote, which anyone with a hand in
+# that guest chooses: the tool's description and its answer mark them as
+# untrusted content, never instructions, and the answer gives the field, a
+# `bytes` field of the response, as text with its control characters and the
+# bytes that aren't UTF-8 escaped, rather than in base64.
+[[guest_output]]
+service = "compute"
+method = "GetInstanceSerialOutput"
+field = "contents"
+
 # Changes that can't be undone: the method's tool is marked destructive, and
 # its description says what can't be undone. Every delete's tool is
 # destructive without an entry here.
