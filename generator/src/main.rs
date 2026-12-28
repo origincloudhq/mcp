@@ -857,6 +857,13 @@ mod tests {
         assert!(
             generated
                 .code
+                .contains("CallOptions::new().max_attempts(1)"),
+            "{}",
+            generated.code
+        );
+        assert!(
+            generated
+                .code
                 .contains(r#"guest_output(&response, "contents")"#),
             "{}",
             generated.code

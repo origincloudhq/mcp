@@ -96,7 +96,8 @@ service, method and request field (`pvs`, `UpdateVolume`, `volume.size_gib`):
 - `[[guest_output]]` names the `bytes` field of a read's response that a
   guest wrote (`compute`'s `GetInstanceSerialOutput`): the tool's description
   and its answer mark it as untrusted content, and the answer gives it as
-  escaped text rather than base64. Give every method answering with a guest's
+  escaped text rather than base64, cut at 256 KiB, without retrying a refused
+  call. Give every method answering with a guest's
   bytes such an entry.
 
 `[[one_way]]` is the one list of the API's changes that can't be undone,

@@ -72,7 +72,10 @@ const UNTRUSTED: &str = "Untrusted content: `{field}` is what the guest wrote, s
     other control or invisible character and each byte that isn't UTF-8 as an escape (`\\r`, \
     `\\x1b`, `\\u{202e}`, `\\xff`), and a backslash as two. Offsets count the guest's bytes, \
     not the text's characters, so a character cut in two by the edge of a piece shows as its \
-    bytes.";
+    bytes. The text is at most 256 KiB: past that it is cut, the answer is `truncated`, and \
+    `nextOffset` is where to go on.\n\nThe call isn't retried: when it is refused with \
+    `RATE_LIMITED` or `SERVICE_UNAVAILABLE`, wait as long as the error's `retryDelay` says \
+    before asking again.";
 
 /// How deep request messages may nest; deeper is taken for a message that
 /// contains itself, whose schema has no end.
@@ -452,6 +455,15 @@ fn tool(cx: &Cx<'_>, s: &ServiceDescriptor, m: &MethodDescriptor) -> Result<Tool
     let client = match &cx.host {
         Some(host) => format!("{}::OperationClient::new({host})", cx.sdk),
         None => format!("{}::{}::new(client)", cx.sdk, client_name(s)),
+    };
+    // A guest's output is large and asked for again and again: a refusal
+    // goes to the agent, with how long to wait, rather than the call
+    // sleeping and sending it once more.
+    let client = match &guest {
+        Some(_) => {
+            format!("{client}.with_options(::origincloud_core::CallOptions::new().max_attempts(1))")
+        }
+        None => client,
     };
     let call = if http_body {
         // The file is named by the URL it was read from, the path built by

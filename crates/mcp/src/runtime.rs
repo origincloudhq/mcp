@@ -67,6 +67,9 @@ pub(crate) enum ToolError {
     /// The arguments don't make a request.
     #[error("{0}")]
     Arguments(String),
+    /// The API answered with what the tool can't read.
+    #[error("{0}")]
+    Response(String),
     /// The API refused the call, or couldn't be reached.
     #[error(transparent)]
     Call(#[from] origincloud_core::Error),
@@ -84,8 +87,13 @@ impl ToolError {
                 "reason": "INVALID_ARGUMENTS",
                 "message": message,
             }),
+            ToolError::Response(message) => json!({
+                "reason": "INVALID_RESPONSE",
+                "message": message,
+            }),
             ToolError::Call(error) => match error.api() {
-                Some(api) => json!({
+                Some(api) => {
+                    let mut refusal = json!({
                     "reason": api.reason,
                     "status": api.status,
                     "message": api.message,
@@ -95,7 +103,13 @@ impl ToolError {
                         .iter()
                         .map(|v| json!({ "field": v.field, "description": v.description }))
                         .collect::<Vec<_>>(),
-                }),
+                    });
+                    // How long the API asks to wait, such as `30s`.
+                    if let Some(delay) = api.retry_delay {
+                        refusal["retryDelay"] = format!("{}s", delay.as_secs_f64()).into();
+                    }
+                    refusal
+                }
                 None => json!({ "reason": "UNAVAILABLE", "message": error.to_string() }),
             },
             ToolError::Failed(operation) => operation.clone(),
@@ -115,9 +129,9 @@ pub(crate) fn request<T: DeserializeOwned>(arguments: Map<String, Value>) -> Res
 pub(crate) enum Reply {
     /// A message in proto3 JSON: the response, or the operation.
     Message(Value),
-    /// A message holding what a guest wrote, already made visible text:
-    /// untrusted content, which the server marks as such.
-    GuestOutput(Value),
+    /// A message whose `field` holds what a guest wrote, already made
+    /// visible text: untrusted content, which the server marks as such.
+    GuestOutput { message: Value, field: &'static str },
     /// A file: the answer of a method answering with a
     /// `google.api.HttpBody`, the file itself rather than JSON. Only the
     /// tools of such methods answer with one, and an API may have none.
@@ -146,7 +160,14 @@ pub(crate) fn reply<T: Serialize>(response: &T) -> Result<Reply, ToolError> {
 /// `response` as the tool's result, its `field`, bytes a guest wrote, as
 /// visible text rather than base64 (see [`guest::visible`]). The tools of
 /// such methods call it.
-pub(crate) fn guest_output<T: Serialize>(response: &T, field: &str) -> Result<Reply, ToolError> {
+///
+/// Text past [`guest::MAX_TEXT`] is cut: the answer is then `truncated`, and
+/// its `nextOffset` is that of the first byte left out, where the next call
+/// goes on.
+pub(crate) fn guest_output<T: Serialize>(
+    response: &T,
+    field: &'static str,
+) -> Result<Reply, ToolError> {
     let mut message = json(response)?;
     // Left out of the JSON when empty.
     if let Some(value) = message.get_mut(field) {
@@ -154,17 +175,39 @@ pub(crate) fn guest_output<T: Serialize>(response: &T, field: &str) -> Result<Re
             .as_str()
             .and_then(|encoded| BASE64.decode(encoded).ok())
             .ok_or_else(|| {
-                ToolError::Arguments(format!("the response's {field} isn't base64 text"))
+                ToolError::Response(format!("the response's {field} isn't base64 text"))
             })?;
-        *value = Value::String(guest::visible(&bytes));
+        let visible = guest::visible(&bytes, guest::MAX_TEXT);
+        *value = Value::String(visible.text);
+        let left = bytes.len() - visible.read;
+        if left > 0 {
+            cut(&mut message, left)?;
+        }
     }
-    Ok(Reply::GuestOutput(message))
+    Ok(Reply::GuestOutput { message, field })
+}
+
+/// Says in `message` that its last `left` bytes were left out of it.
+fn cut(message: &mut Value, left: usize) -> Result<(), ToolError> {
+    // An int64 is a string in proto3 JSON.
+    if let Some(next) = message.get_mut("nextOffset") {
+        let offset = next
+            .as_str()
+            .and_then(|n| n.parse::<usize>().ok())
+            .and_then(|n| n.checked_sub(left))
+            .ok_or_else(|| {
+                ToolError::Response("the response's nextOffset isn't past its bytes".to_owned())
+            })?;
+        *next = Value::String(offset.to_string());
+    }
+    message["truncated"] = Value::Bool(true);
+    Ok(())
 }
 
 /// `value` in proto3 JSON.
 fn json<T: Serialize>(value: &T) -> Result<Value, ToolError> {
     serde_json::to_value(value)
-        .map_err(|e| ToolError::Arguments(format!("the response can't be written: {e}")))
+        .map_err(|e| ToolError::Response(format!("the response can't be written: {e}")))
 }
 
 /// The file a call of `service` at `path`, the escaped path of its HTTP

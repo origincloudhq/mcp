@@ -33,7 +33,8 @@ serves it to an agent on your machine, `origin mcp serve`, with your login.
 - **Guest output.** What an instance's guest wrote, such as its serial console
   output (`compute_get_instance_serial_output`), is untrusted content, and the
   tool's description and answer say so. It is text rather than base64, with
-  control and invisible characters and bytes that aren't UTF-8 escaped. It can
+  control and invisible characters and bytes that aren't UTF-8 escaped, at most
+  256 KiB an answer. The call isn't retried: a refusal says how long to wait. It can
   be read, and no tool gives interactive access to an instance's console.
 - **Hints.** Read-only for reads and for the operation tools; destructive
   for deletes and for changes that can't be undone, such as growing a volume;
