@@ -808,6 +808,67 @@ mod tests {
         );
     }
 
+    const CONSOLES: &str = r#"
+        syntax = "proto3";
+        package origincloud.consoles.v1;
+        import "google/api/annotations.proto";
+        // Consoles.
+        service ConsoleService {
+          // Returns what a guest wrote.
+          rpc GetOutput(GetOutputRequest) returns (Output) {
+            option (google.api.http) = {get: "/v1/{name=consoles/*}"};
+          }
+        }
+        message GetOutputRequest {
+          string name = 1;
+        }
+        message Output {
+          bytes contents = 1;
+          string recording = 2;
+        }
+    "#;
+
+    fn generate_consoles(field: &str) -> tools::Generated {
+        let dir = api("consoles/v1/consoles.proto", CONSOLES);
+        let (pool, fds) = compile(dir.path(), fixtures()).unwrap();
+        let comments = docs::Comments::new(&fds);
+        let policy: policy::Policy = toml::from_str(&format!(
+            "[[guest_output]]\nservice = \"consoles\"\nmethod = \"GetOutput\"\nfield = \"{field}\"\n"
+        ))
+        .unwrap();
+        tools::generate(&pool, &comments, &policy, "origincloud.consoles.v1", None).unwrap()
+    }
+
+    /// A read `tools.toml` says answers with a guest's bytes marks them
+    /// untrusted and answers with them through the runtime; an entry naming
+    /// no bytes field leaves no tool, rather than one handing them over
+    /// unmarked.
+    #[test]
+    fn a_guests_output_is_marked_and_answered_as_text() {
+        let generated = generate_consoles("contents");
+        assert!(generated.skipped.is_empty(), "{:?}", generated.skipped);
+        assert!(
+            generated
+                .code
+                .contains("Untrusted content: `contents` is what the guest wrote"),
+            "{}",
+            generated.code
+        );
+        assert!(
+            generated
+                .code
+                .contains(r#"guest_output(&response, "contents")"#),
+            "{}",
+            generated.code
+        );
+
+        for field in ["recording", "missing"] {
+            let generated = generate_consoles(field);
+            assert_eq!(generated.skipped.len(), 1, "{field}");
+            assert!(generated.empty, "{field}");
+        }
+    }
+
     #[test]
     fn a_package_is_origincloud_service_version() {
         assert_eq!(service_of_package("origincloud.pvs.v1beta1"), Some("pvs"));

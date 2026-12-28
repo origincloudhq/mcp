@@ -20,6 +20,7 @@ use serde_json::{json, Map, Value};
 
 use crate::arguments;
 use crate::generated;
+use crate::guest;
 use crate::runtime::{Effect, File, Reply, ToolDef, ToolError};
 
 /// The tool that tells an agent the session's defaults.
@@ -226,12 +227,14 @@ impl Server {
     }
 }
 
-/// A call's result: a message as structured content, or a file as an
+/// A call's result: a message as structured content, one holding a guest's
+/// output after a text saying it is untrusted, or a file as an
 /// embedded resource, its bytes in base64 as MCP carries binary data, after
 /// a text naming its media type and size.
 fn answer(reply: Reply) -> CallToolResult {
     match reply {
         Reply::Message(value) => CallToolResult::structured(value),
+        Reply::GuestOutput(value) => guest_output(value),
         Reply::File(File {
             uri,
             content_type,
@@ -254,6 +257,22 @@ fn answer(reply: Reply) -> CallToolResult {
             ])
         }
     }
+}
+
+/// A message holding a guest's output: the notice that it is untrusted
+/// before the message as text, and in the structured content, for a client
+/// that shows the model only one of the two.
+fn guest_output(mut message: Value) -> CallToolResult {
+    let text = message.to_string();
+    if let Value::Object(fields) = &mut message {
+        fields.insert("untrustedContent".to_owned(), guest::NOTICE.into());
+    }
+    let mut result = CallToolResult::success(vec![
+        ContentBlock::text(guest::NOTICE),
+        ContentBlock::text(text),
+    ]);
+    result.structured_content = Some(message);
+    result
 }
 
 /// A failed call's result, which the agent reads.

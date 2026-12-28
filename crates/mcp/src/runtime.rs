@@ -3,10 +3,14 @@
 
 use std::time::Duration;
 
+use base64::engine::general_purpose::STANDARD as BASE64;
+use base64::Engine as _;
 use origincloud_core::{Operation, Service};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::{json, Map, Value};
+
+use crate::guest;
 
 /// How long a tool answering with an operation waits for it before
 /// answering with the operation as it stands, not done: well inside the
@@ -111,6 +115,9 @@ pub(crate) fn request<T: DeserializeOwned>(arguments: Map<String, Value>) -> Res
 pub(crate) enum Reply {
     /// A message in proto3 JSON: the response, or the operation.
     Message(Value),
+    /// A message holding what a guest wrote, already made visible text:
+    /// untrusted content, which the server marks as such.
+    GuestOutput(Value),
     /// A file: the answer of a method answering with a
     /// `google.api.HttpBody`, the file itself rather than JSON. Only the
     /// tools of such methods answer with one, and an API may have none.
@@ -134,6 +141,24 @@ pub(crate) struct File {
 /// `response` as the tool's result, in proto3 JSON.
 pub(crate) fn reply<T: Serialize>(response: &T) -> Result<Reply, ToolError> {
     json(response).map(Reply::Message)
+}
+
+/// `response` as the tool's result, its `field`, bytes a guest wrote, as
+/// visible text rather than base64 (see [`guest::visible`]). The tools of
+/// such methods call it.
+pub(crate) fn guest_output<T: Serialize>(response: &T, field: &str) -> Result<Reply, ToolError> {
+    let mut message = json(response)?;
+    // Left out of the JSON when empty.
+    if let Some(value) = message.get_mut(field) {
+        let bytes = value
+            .as_str()
+            .and_then(|encoded| BASE64.decode(encoded).ok())
+            .ok_or_else(|| {
+                ToolError::Arguments(format!("the response's {field} isn't base64 text"))
+            })?;
+        *value = Value::String(guest::visible(&bytes));
+    }
+    Ok(Reply::GuestOutput(message))
 }
 
 /// `value` in proto3 JSON.
