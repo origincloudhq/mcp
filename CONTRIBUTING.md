@@ -89,7 +89,8 @@ service, method and request field (`pvs`, `UpdateVolume`, `volume.size_gib`):
 
 - `[[sensitive]]` marks a read whose answer is secret material that then sits
   in the model's context (`secretmanager`'s `AccessSecretVersion`, a secret's
-  plaintext), with the reason: the tool's description says so, a client sees
+  plaintext, or a boot log in `compute`'s `GetInstanceSerialOutput`), with the
+  reason: the tool's description says so, a client sees
   it as not read-only so that it asks before a call, and a session offers it
   only when `Options::allow_sensitive` is set, never a read-only one.
 

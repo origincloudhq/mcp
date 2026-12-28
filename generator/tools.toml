@@ -60,6 +60,11 @@ service = "secretmanager"
 method = "AccessSecretVersion"
 why = "It returns a secret's plaintext into the conversation, where the model and anything reading the conversation can see it."
 
+[[sensitive]]
+service = "compute"
+method = "GetInstanceSerialOutput"
+why = "A boot log can hold passwords and keys, which enter the conversation, where the model and anything reading the conversation can see them."
+
 # Reads whose answer holds bytes a guest wrote, which anyone with a hand in
 # that guest chooses: the tool's description and its answer mark them as
 # untrusted content, never instructions, and the answer gives the field, a

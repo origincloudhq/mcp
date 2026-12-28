@@ -207,7 +207,7 @@ impl Server {
             .find_map(|t| t.tools.iter().find(|d| d.name == name).map(|d| (t.name, d)));
         match def {
             Some((_, d)) if d.effect == Effect::Sensitive => format!(
-                "{name} returns secret material into the conversation: it is behind the review \
+                "{name} can return secret material into the conversation: it is behind the review \
                  gate, and this server doesn't allow sensitive tools{}",
                 if self.options.read_only {
                     ", being read-only"

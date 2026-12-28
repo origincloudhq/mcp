@@ -35,7 +35,9 @@ serves it to an agent on your machine, `origin mcp serve`, with your login.
   tool's description and answer say so. It is text rather than base64, with
   control and invisible characters and bytes that aren't UTF-8 escaped, at most
   256 KiB an answer. The call isn't retried: a refusal says how long to wait. It can
-  be read, and no tool gives interactive access to an instance's console.
+  be read, and no tool gives interactive access to an instance's console. A boot
+  log can hold passwords and keys, so only a session allowing sensitive tools offers
+  it, never a read-only one.
 - **Hints.** Read-only for reads and for the operation tools; destructive
   for deletes and for changes that can't be undone, such as growing a volume;
   idempotent for reads and for methods taking a request id. A read-only

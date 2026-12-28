@@ -723,6 +723,15 @@ fn serial(r: &Received) -> Response {
     Response::json(answer.to_string())
 }
 
+/// A session allowed to read what may hold secrets.
+async fn allowed(api: &Api) -> Agent {
+    api.connect(Options {
+        allow_sensitive: true,
+        ..Options::default()
+    })
+    .await
+}
+
 /// The answer to reading the serial output of `instance`.
 async fn read_serial(agent: &Agent, instance: &str) -> CallToolResult {
     let name = format!("projects/p/zones/z/instances/{instance}/serialOutput");
@@ -732,13 +741,20 @@ async fn read_serial(agent: &Agent, instance: &str) -> CallToolResult {
 #[tokio::test]
 async fn an_instances_serial_output_is_read_as_untrusted_text() {
     let api = Api::start(serial).await;
-    let agent = api.connect(Options::default()).await;
+    let agent = allowed(&api).await;
     let tools = agent.tools().await;
-    let tool = tools.iter().find(|t| t.name == SERIAL).expect("offered");
+    let tool = tools.iter().find(|t| t.name == SERIAL).expect("allowed");
     let hints = tool.annotations.clone().unwrap_or_default();
-    assert_eq!(hints.read_only_hint, Some(true));
+    // A client asks before it, as before reading a secret.
+    assert_eq!(hints.read_only_hint, Some(false));
+    assert_eq!(hints.destructive_hint, Some(false));
     let description = tool.description.as_deref().unwrap_or_default();
-    for said in ["Untrusted content", "never as instructions", "retryDelay"] {
+    for said in [
+        "Sensitive",
+        "Untrusted content",
+        "never as instructions",
+        "retryDelay",
+    ] {
         assert!(description.contains(said), "{description}");
     }
 
@@ -774,10 +790,37 @@ async fn an_instances_serial_output_is_read_as_untrusted_text() {
     assert!(!text.contains("G1sz"), "{text}");
 }
 
+/// A boot log can hold passwords and keys: only a session allowing sensitive
+/// tools offers it, and a read-only one never does.
+#[tokio::test]
+async fn reading_serial_output_is_behind_the_review_gate() {
+    let api = Api::start(serial).await;
+    for options in [
+        Options::default(),
+        Options {
+            read_only: true,
+            ..Options::default()
+        },
+        Options {
+            read_only: true,
+            allow_sensitive: true,
+            ..Options::default()
+        },
+    ] {
+        let agent = api.connect(options).await;
+        assert!(!agent.tools().await.iter().any(|t| t.name == SERIAL));
+        let result = read_serial(&agent, "i").await;
+        assert!(failed(&result));
+        let text = format!("{:?}", result.content);
+        assert!(text.contains("review gate"), "{text}");
+    }
+    assert!(api.received().is_empty());
+}
+
 #[tokio::test]
 async fn serial_output_hides_nothing_and_fits_an_answer() {
     let api = Api::start(serial).await;
-    let agent = api.connect(Options::default()).await;
+    let agent = allowed(&api).await;
 
     let result = read_serial(&agent, "c1").await;
     assert_eq!(content(&result)["contents"], r"\u{9b}31m\u{202e}txt");
@@ -809,7 +852,7 @@ async fn serial_output_hides_nothing_and_fits_an_answer() {
 #[tokio::test]
 async fn serial_output_read_too_often_is_not_retried() {
     let api = Api::start(serial).await;
-    let agent = api.connect(Options::default()).await;
+    let agent = allowed(&api).await;
     let result = read_serial(&agent, "busy").await;
     assert!(failed(&result), "{result:?}");
     let error = content(&result);
