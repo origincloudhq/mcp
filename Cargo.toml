@@ -13,22 +13,22 @@ homepage = "https://origincloud.eu"
 # API_REVISION: the generated tools use its request and response types, so
 # the two must come from the same API definitions. scripts/update.sh moves
 # both together, and scripts/generate.sh --check fails when they differ.
-origincloud-core = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
-origincloud-pvs = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
-origincloud-location = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
-origincloud-compute = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
-origincloud-network = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
-origincloud-resourcemanager = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
-origincloud-iam = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
-origincloud-billing = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
-origincloud-support = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
-origincloud-observability = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
-origincloud-dns = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
-origincloud-kms = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
-origincloud-secretmanager = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
-origincloud-objectstorage = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
-origincloud-kubernetes = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
-fake-server = { git = "https://github.com/origincloudhq/sdk-rust", rev = "64d54e185687a50eb6533837c06feb9313160b92" }
+origincloud-core = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
+origincloud-pvs = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
+origincloud-location = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
+origincloud-compute = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
+origincloud-network = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
+origincloud-resourcemanager = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
+origincloud-iam = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
+origincloud-billing = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
+origincloud-support = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
+origincloud-observability = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
+origincloud-dns = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
+origincloud-kms = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
+origincloud-secretmanager = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
+origincloud-objectstorage = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
+origincloud-kubernetes = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
+fake-server = { git = "https://github.com/origincloudhq/sdk-rust", rev = "c37ffccb830e5537145b94e5d4b95da42c914a05" }
 
 anyhow = "1"
 base64 = "0.22"
