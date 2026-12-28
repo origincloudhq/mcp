@@ -203,6 +203,13 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         effect: Effect::Read,
     },
     ToolDef {
+        name: "compute_get_instance_serial_output",
+        title: "Get instance serial output",
+        description: "Returns a piece of what an instance's guest wrote to its first serial port, `ttyS0`: the boot loader's, the kernel's and cloud-init's output, and anything else the guest prints there. It is recorded whether or not anyone reads it, from the moment the instance starts.\n\nEach start of the instance begins a new recording, and so does a move to another host. A reboot from inside the guest doesn't. The current recording is kept while the instance runs, and the one before it for 24 hours after it ended; the last 768 KiB to 1 MiB of each are kept, older output drops out. A stopped instance's last recording stays readable for 24 hours. A terminated instance's output can't be read.\n\nTo follow the output, ask again with `offset` set to the answer's `nextOffset` and the same `recording`. Once the recording has an `endTime` and nothing is left to read, ask without a recording to see the next one.\n\nWhat a guest prints is the guest's: it can hold passwords and keys, and terminal control sequences. Needs `compute.instance.get_serial_output` on the instance, which no viewer role holds. At most 60 requests a minute per instance; more are refused with `RESOURCE_EXHAUSTED`, HTTP 429 and the reason `RATE_LIMITED`, saying how long to wait. If the instance's host doesn't answer, the call fails with `SERVICE_UNAVAILABLE`, retryable, never with empty contents.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"maxBytes\":{\"description\":\"The most bytes to return, at most 262144; 65536 when not set. Larger is refused with `INVALID_ARGUMENT`, naming `maxBytes`.\",\"type\":\"integer\"},\"name\":{\"description\":\"The serial output to read, `projects/{project}/zones/{zone}/instances/{instance}/serialOutput`.\",\"type\":\"string\"},\"offset\":{\"description\":\"Where to start reading, in bytes from the start of the recording, as an earlier answer's `nextOffset` gave it. Not set: the recording's last `maxBytes`. An offset whose output is no longer kept starts at the oldest kept byte instead, and the answer is `truncated`; one after the recording's end is refused with `INVALID_ARGUMENT`, naming `offset`.\",\"type\":\"integer\"},\"recording\":{\"description\":\"The recording to read, as an earlier answer's `recording` or `previousRecording` named it. Empty: the current recording, or the last one if the instance doesn't run. A recording that is no longer kept is refused with `NOT_FOUND`.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
         name: "compute_set_instance_user_data",
         title: "Set instance user data",
         description: "Replaces an instance's user data, or removes it when `userData` is empty. Only a `STOPPED` instance's user data changes; any other state is refused with `FAILED_PRECONDITION`. The guest is served the new user data from its next start, but cloud-init runs most of it, such as a script, `packages` and `runcmd`, only once per instance, at its first boot. Needs `compute.instance.set_user_data` on the instance and, for an instance that runs as a service account, `iam.service_account.act_as` on the service account as well: user data runs as root, which can use the account's credentials. The operation is done once the change is recorded, and resolves to the instance, which doesn't show its user data.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `compute_wait_operation` waits for it further.",
@@ -466,6 +473,9 @@ pub(crate) async fn call(
             "compute_stop_instance" => stop_instance(client, arguments).await,
             "compute_get_instance_user_data" => {
                 get_instance_user_data(client, arguments).await
+            }
+            "compute_get_instance_serial_output" => {
+                get_instance_serial_output(client, arguments).await
             }
             "compute_set_instance_user_data" => {
                 set_instance_user_data(client, arguments).await
@@ -799,6 +809,18 @@ async fn get_instance_user_data(
     )?;
     let response = ::origincloud_compute::v1beta1::InstanceClient::new(client)
         .get_instance_user_data(request)
+        .await?;
+    reply(&response)
+}
+async fn get_instance_serial_output(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::GetInstanceSerialOutputRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::InstanceClient::new(client)
+        .get_instance_serial_output(request)
         .await?;
     reply(&response)
 }
