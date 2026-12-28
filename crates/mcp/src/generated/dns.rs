@@ -2,7 +2,9 @@
 // source: origincloudhq/api, package origincloud.dns.v1beta1
 
 #[allow(unused_imports)]
-use crate::runtime::{file, finish, reply, request, Effect, Reply, ToolDef, ToolError};
+use crate::runtime::{
+    file, finish, guest_output, reply, request, Effect, Reply, ToolDef, ToolError,
+};
 /// The tools of every method of `origincloud.dns.v1beta1`.
 pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {

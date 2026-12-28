@@ -2,7 +2,9 @@
 // source: origincloudhq/api, package origincloud.kubernetes.v1beta1, and origincloud.longrunning.v1beta1 at its host
 
 #[allow(unused_imports)]
-use crate::runtime::{file, finish, reply, request, Effect, Reply, ToolDef, ToolError};
+use crate::runtime::{
+    file, finish, guest_output, reply, request, Effect, Reply, ToolDef, ToolError,
+};
 /// The tools of every method of `origincloud.kubernetes.v1beta1`.
 pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
