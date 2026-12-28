@@ -161,7 +161,7 @@ pub(crate) fn reply<T: Serialize>(response: &T) -> Result<Reply, ToolError> {
 /// visible text rather than base64 (see [`guest::visible`]). The tools of
 /// such methods call it.
 ///
-/// Text past [`guest::MAX_TEXT`] is cut: the answer is then `truncated`, and
+/// Text past [`guest::MAX_TEXT`] is cut: the answer then has `{field}Cut`, and
 /// its `nextOffset` is that of the first byte left out, where the next call
 /// goes on.
 pub(crate) fn guest_output<T: Serialize>(
@@ -181,14 +181,16 @@ pub(crate) fn guest_output<T: Serialize>(
         *value = Value::String(visible.text);
         let left = bytes.len() - visible.read;
         if left > 0 {
-            cut(&mut message, left)?;
+            cut(&mut message, field, left)?;
         }
     }
     Ok(Reply::GuestOutput { message, field })
 }
 
-/// Says in `message` that its last `left` bytes were left out of it.
-fn cut(message: &mut Value, left: usize) -> Result<(), ToolError> {
+/// Says in `message` that the last `left` bytes of its `field` were left out
+/// of it, in a field of the tool's own: the response's `truncated` is the
+/// API's, which says that output before the piece is missing.
+fn cut(message: &mut Value, field: &str, left: usize) -> Result<(), ToolError> {
     // An int64 is a string in proto3 JSON.
     if let Some(next) = message.get_mut("nextOffset") {
         let offset = next
@@ -200,7 +202,7 @@ fn cut(message: &mut Value, left: usize) -> Result<(), ToolError> {
             })?;
         *next = Value::String(offset.to_string());
     }
-    message["truncated"] = Value::Bool(true);
+    message[format!("{field}Cut")] = Value::Bool(true);
     Ok(())
 }
 

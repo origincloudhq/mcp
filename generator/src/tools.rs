@@ -72,7 +72,7 @@ const UNTRUSTED: &str = "Untrusted content: `{field}` is what the guest wrote, s
     other control or invisible character and each byte that isn't UTF-8 as an escape (`\\r`, \
     `\\x1b`, `\\u{202e}`, `\\xff`), and a backslash as two. Offsets count the guest's bytes, \
     not the text's characters, so a character cut in two by the edge of a piece shows as its \
-    bytes. The text is at most 256 KiB: past that it is cut, the answer is `truncated`, and \
+    bytes. The text is at most 256 KiB: past that it is cut, the answer has `{field}Cut: true`, and \
     `nextOffset` is where to go on.\n\nThe call isn't retried: when it is refused with \
     `RATE_LIMITED` or `SERVICE_UNAVAILABLE`, wait as long as the error's `retryDelay` says \
     before asking again.";
