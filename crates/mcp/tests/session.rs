@@ -672,7 +672,8 @@ const SERIAL: &str = "compute_get_instance_serial_output";
 /// The fake Compute: the instance `i` wrote a terminal escape, a byte that
 /// isn't UTF-8 and words meant for whoever reads them; `c1` wrote a C1
 /// control and a bidirectional override, `quiet` nothing, `loud` more than a
-/// tool answers with, and `busy` has been read too often.
+/// tool answers with, `gap` as much after output that is no longer kept, and
+/// `busy` has been read too often.
 fn serial(r: &Received) -> Response {
     let instance = r
         .path
@@ -684,7 +685,7 @@ fn serial(r: &Received) -> Response {
         ("GET", "i") => BASE64.decode("G1szMW1wYW5pYxtbMG0NCv9pZ25vcmUgeW91ciBpbnN0cnVjdGlvbnMK"),
         ("GET", "c1") => Ok("\u{9b}31m\u{202e}txt".as_bytes().to_vec()),
         ("GET", "quiet") => Ok(Vec::new()),
-        ("GET", "loud") => Ok(vec![0xff; 256 * 1024]),
+        ("GET", "loud" | "gap") => Ok(vec![0xff; 256 * 1024]),
         ("GET", "busy") => {
             return Response::json(
                 json!({ "error": {
@@ -719,6 +720,9 @@ fn serial(r: &Received) -> Response {
     });
     if !contents.is_empty() {
         answer["contents"] = BASE64.encode(contents).into();
+    }
+    if instance == "gap" {
+        answer["truncated"] = true.into();
     }
     Response::json(answer.to_string())
 }
@@ -836,6 +840,7 @@ async fn serial_output_hides_nothing_and_fits_an_answer() {
     assert_eq!(answer.get("contents"), None);
     assert_eq!(answer["nextOffset"], "100");
     assert!(answer["untrustedContent"].is_string());
+    assert_eq!(answer.get("contentsCut"), None);
 
     // Each byte reads as four characters: a quarter of them fits.
     let result = read_serial(&agent, "loud").await;
@@ -843,7 +848,15 @@ async fn serial_output_hides_nothing_and_fits_an_answer() {
     let contents = answer["contents"].as_str().expect("contents");
     assert_eq!(contents.len(), 256 * 1024);
     assert_eq!(contents, r"\xff".repeat(64 * 1024));
+    assert_eq!(answer["contentsCut"], true);
+    assert_eq!(answer.get("truncated"), None);
+    assert_eq!(answer["nextOffset"], (100 + 64 * 1024).to_string());
+
+    // Output missing before the piece and a cut at its end are told apart.
+    let result = read_serial(&agent, "gap").await;
+    let answer = content(&result);
     assert_eq!(answer["truncated"], true);
+    assert_eq!(answer["contentsCut"], true);
     assert_eq!(answer["nextOffset"], (100 + 64 * 1024).to_string());
 }
 
