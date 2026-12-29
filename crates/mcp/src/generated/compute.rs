@@ -351,6 +351,26 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         effect: Effect::Read,
     },
     ToolDef {
+        name: "compute_create_network_interface_attachment",
+        title: "Create network interface attachment",
+        description: "Attaches an `AVAILABLE` network interface to a `STOPPED` instance in the same project and zone. The operation is done once the interface is reserved for the instance, which has it from its next start on. It needs `compute.instance.attach_network_interface` on the instance and `network.interface.attach` on the interface.\n\nAn instance has at most one network interface today, the primary one it was launched with, so attaching another is refused.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `compute_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"networkInterfaceAttachment\":{\"additionalProperties\":false,\"description\":\"The attachment to create: its network interface, and optionally its device index. One with any other field set is refused.\",\"properties\":{\"deviceIndex\":{\"description\":\"The interface's place on the instance, unique there. 0 is the primary interface, which the instance was launched with, and can't be given to another one. The lowest free one when left out.\",\"type\":\"integer\"},\"networkInterface\":{\"description\":\"The network interface's full name, in the instance's zone. Empty while the interface is being created.\",\"type\":\"string\"}},\"required\":[\"networkInterface\"],\"type\":\"object\"},\"parent\":{\"description\":\"The instance to attach the interface to, `projects/{project}/zones/{zone}/instances/{instance}`.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation instead of attaching again.\",\"type\":\"string\"}},\"required\":[\"parent\",\"networkInterfaceAttachment\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: false,
+            idempotent: true,
+        },
+    },
+    ToolDef {
+        name: "compute_delete_network_interface_attachment",
+        title: "Delete network interface attachment",
+        description: "Detaches a network interface from a `STOPPED` instance; the interface is kept and is `AVAILABLE` again. The primary interface can't be detached: it goes with the instance. Deleting an attachment that is `RELEASE_ABANDONED` tries the release again. The operation is done once the interface is released.\n\nAnswers with the operation: once it is done, its `response` is the result, or its `error` says why it failed. Waiting for it takes a while at most; while `done` is false, `compute_wait_operation` waits for it further.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The attachment to delete, detaching its interface.\",\"type\":\"string\"},\"requestId\":{\"description\":\"A UUID; a repeat with the same id returns the first request's operation.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Write {
+            destructive: true,
+            idempotent: true,
+        },
+    },
+    ToolDef {
         name: "compute_get_placement_group",
         title: "Get placement group",
         description: "Returns a placement group.",
@@ -528,6 +548,12 @@ pub(crate) async fn call(
             }
             "compute_list_network_interface_attachments" => {
                 list_network_interface_attachments(client, arguments).await
+            }
+            "compute_create_network_interface_attachment" => {
+                create_network_interface_attachment(client, arguments).await
+            }
+            "compute_delete_network_interface_attachment" => {
+                delete_network_interface_attachment(client, arguments).await
             }
             "compute_get_placement_group" => get_placement_group(client, arguments).await,
             "compute_list_placement_groups" => {
@@ -1040,6 +1066,34 @@ async fn list_network_interface_attachments(
         .list_network_interface_attachments(request)
         .await?;
     reply(&response)
+}
+async fn create_network_interface_attachment(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::CreateNetworkInterfaceAttachmentRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::NetworkInterfaceAttachmentClient::new(
+            client,
+        )
+        .create_network_interface_attachment(request)
+        .await?;
+    finish(response).await
+}
+async fn delete_network_interface_attachment(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::DeleteNetworkInterfaceAttachmentRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::NetworkInterfaceAttachmentClient::new(
+            client,
+        )
+        .delete_network_interface_attachment(request)
+        .await?;
+    finish(response).await
 }
 async fn get_placement_group(
     client: &::origincloud_core::Client,
