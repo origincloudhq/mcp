@@ -337,6 +337,20 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         },
     },
     ToolDef {
+        name: "compute_get_network_interface_attachment",
+        title: "Get network interface attachment",
+        description: "Returns a network interface attachment. One whose interface has been released isn't found.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The attachment to return.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "compute_list_network_interface_attachments",
+        title: "List network interface attachments",
+        description: "Lists an instance's network interface attachments by device index. With `-` for the instance, lists every instance's in the zone. Attachments whose interface has been released aren't listed.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"pageSize\":{\"description\":\"The most attachments to return; the server clamps it, and 0 means its default.\",\"type\":\"integer\"},\"pageToken\":{\"description\":\"A previous response's `nextPageToken`, for the page after it.\",\"type\":\"string\"},\"parent\":{\"description\":\"The instance whose attachments to list, `projects/{project}/zones/{zone}/instances/{instance}`, or `-` for the instance to list every instance's in the zone.\",\"type\":\"string\"}},\"required\":[\"parent\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
         name: "compute_get_placement_group",
         title: "Get placement group",
         description: "Returns a placement group.",
@@ -508,6 +522,12 @@ pub(crate) async fn call(
             }
             "compute_delete_launch_template_version" => {
                 delete_launch_template_version(client, arguments).await
+            }
+            "compute_get_network_interface_attachment" => {
+                get_network_interface_attachment(client, arguments).await
+            }
+            "compute_list_network_interface_attachments" => {
+                list_network_interface_attachments(client, arguments).await
             }
             "compute_get_placement_group" => get_placement_group(client, arguments).await,
             "compute_list_placement_groups" => {
@@ -990,6 +1010,34 @@ async fn delete_launch_template_version(
     )?;
     let response = ::origincloud_compute::v1beta1::LaunchTemplateClient::new(client)
         .delete_launch_template_version(request)
+        .await?;
+    reply(&response)
+}
+async fn get_network_interface_attachment(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::GetNetworkInterfaceAttachmentRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::NetworkInterfaceAttachmentClient::new(
+            client,
+        )
+        .get_network_interface_attachment(request)
+        .await?;
+    reply(&response)
+}
+async fn list_network_interface_attachments(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_compute::v1beta1::ListNetworkInterfaceAttachmentsRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_compute::v1beta1::NetworkInterfaceAttachmentClient::new(
+            client,
+        )
+        .list_network_interface_attachments(request)
         .await?;
     reply(&response)
 }
