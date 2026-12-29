@@ -22,6 +22,20 @@ pub(crate) static TOOLS: &[ToolDef] = &[
         effect: Effect::Read,
     },
     ToolDef {
+        name: "iam_get_condition_key",
+        title: "Get condition key",
+        description: "Returns a condition key.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"The condition key to return, `conditionKeys/{condition_key}`.\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
+        name: "iam_list_condition_keys",
+        title: "List condition keys",
+        description: "Lists every condition key.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}",
+        effect: Effect::Read,
+    },
+    ToolDef {
         name: "iam_get_federated_credential",
         title: "Get federated credential",
         description: "Returns a federated credential, deleted or not. Needs `iam.service_account.get` on the service account.",
@@ -116,8 +130,8 @@ pub(crate) static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "iam_test_iam_permissions",
         title: "Test iam permissions",
-        description: "Returns the subset of `permissions` the caller holds on an organization or a project, or on one resource in it. A permission held on the organization counts for each of its projects; one held on a project counts only there. A role binding limited to a list of resources counts only for the resources it lists, never for the organization or the project itself, so asking about the project answers for each of its resources only as far as bindings on the whole project go: name the resource in `fullResourceName` to have it answered as a call on that resource is. A permission the catalog doesn't name is never held.",
-        input_schema: "{\"additionalProperties\":false,\"properties\":{\"fullResourceName\":{\"description\":\"The full name of one resource in `resource` to test the permissions on instead, such as `//secretmanager.origincloudapis.eu/projects/{project}/regions/{region}/secrets/{secret}`: the answer is what a call on that resource is allowed, counting the role bindings that list it as well as those on its organization or project. Refused with `BAD_REQUEST` when it isn't a full name, isn't in `resource` (in the organization, or in the project), or names a kind of resource a role binding can't list: only the bindings on its organization or project apply to such a resource, so testing on the project answers for it. The resource need not exist. Empty to test on `resource` itself.\",\"type\":\"string\"},\"permissions\":{\"description\":\"The permissions to test, by their keys, such as `pvs.volume.create`; at most 100.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"resource\":{\"description\":\"The organization, `organizations/{organization}`, or the project, `projects/{project}`, to test the permissions on.\",\"type\":\"string\"}},\"required\":[\"resource\",\"permissions\"],\"type\":\"object\"}",
+        description: "Returns the subset of `permissions` the caller holds on an organization or a project, or on one resource in it. A permission held on the organization counts for each of its projects; one held on a project counts only there. A role binding limited to a list of resources counts only for the resources it lists, never for the organization or the project itself, so asking about the project answers for each of its resources only as far as bindings on the whole project go: name the resource in `fullResourceName` to have it answered as a call on that resource is. A permission the catalog doesn't name is never held.\n\nA permission held only through a role binding with a condition is in the answer only when the condition holds for `context`, at the time of the test. A condition on any key but `request.time` that `context` has no value for doesn't hold.",
+        input_schema: "{\"additionalProperties\":false,\"properties\":{\"context\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"What to say of the call to test: a value for each condition key, by the key as `Permission.condition_keys` writes it, such as the full name of an instance for `compute.instance`. The answer is then what a call with these values is allowed. A permission is tested only with its own `conditionKeys`, so one request can test permissions with different keys. `BAD_REQUEST` when a key isn't one ListConditionKeys lists, when a value isn't of the key's type, or when a key starts with `request.`: those are facts about the call itself, and `request.time` is the time of the test. A resource named here need not exist, and the answer doesn't say whether it does. Empty to test a call without any of these values.\",\"type\":\"object\"},\"fullResourceName\":{\"description\":\"The full name of one resource in `resource` to test the permissions on instead, such as `//secretmanager.origincloudapis.eu/projects/{project}/regions/{region}/secrets/{secret}`: the answer is what a call on that resource is allowed, counting the role bindings that list it as well as those on its organization or project. Refused with `BAD_REQUEST` when it isn't a full name, isn't in `resource` (in the organization, or in the project), or names a kind of resource a role binding can't list: only the bindings on its organization or project apply to such a resource, so testing on the project answers for it. The resource need not exist. Empty to test on `resource` itself.\",\"type\":\"string\"},\"permissions\":{\"description\":\"The permissions to test, by their keys, such as `pvs.volume.create`; at most 100.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"resource\":{\"description\":\"The organization, `organizations/{organization}`, or the project, `projects/{project}`, to test the permissions on.\",\"type\":\"string\"}},\"required\":[\"resource\",\"permissions\"],\"type\":\"object\"}",
         effect: Effect::Write {
             destructive: false,
             idempotent: false,
@@ -316,6 +330,8 @@ pub(crate) async fn call(
             "iam_list_audit_log_entries" => {
                 list_audit_log_entries(client, arguments).await
             }
+            "iam_get_condition_key" => get_condition_key(client, arguments).await,
+            "iam_list_condition_keys" => list_condition_keys(client, arguments).await,
             "iam_get_federated_credential" => {
                 get_federated_credential(client, arguments).await
             }
@@ -394,6 +410,30 @@ async fn list_audit_log_entries(
     )?;
     let response = ::origincloud_iam::v1beta1::AuditLogClient::new(client)
         .list_audit_log_entries(request)
+        .await?;
+    reply(&response)
+}
+async fn get_condition_key(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_iam::v1beta1::GetConditionKeyRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_iam::v1beta1::ConditionKeyClient::new(client)
+        .get_condition_key(request)
+        .await?;
+    reply(&response)
+}
+async fn list_condition_keys(
+    client: &::origincloud_core::Client,
+    arguments: ::serde_json::Map<String, ::serde_json::Value>,
+) -> Result<Reply, ToolError> {
+    let request: ::origincloud_iam::v1beta1::ListConditionKeysRequest = request(
+        arguments,
+    )?;
+    let response = ::origincloud_iam::v1beta1::ConditionKeyClient::new(client)
+        .list_condition_keys(request)
         .await?;
     reply(&response)
 }
